@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = 'https://psychic-doodle-pjqr4j659r99h5xx-8000.app.github.dev' + '/api/auth/';
+const API_URL = 'https://api.aiwa-capital.com' + '/api/auth/';
 
 class AuthService {
   login(email, password) {

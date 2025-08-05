@@ -125,6 +125,7 @@ export default {
   justify-content: center;
   align-items: center;
   z-index: 1000;
+  /* Убираем overflow: scroll из overlay */
 }
 
 .modal-content {
@@ -135,6 +136,9 @@ export default {
   max-width: 500px;
   position: relative;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  /* Добавляем ограничение по высоте и прокрутку */
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .close-btn {
@@ -256,5 +260,39 @@ input:focus, select:focus {
   transform: translateY(-2px);
   box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
   background: linear-gradient(135deg, #38a169 0%, #2b7a52 100%);
+}
+
+/* Адаптивность для мобильных устройств */
+@media (max-width: 768px) {
+  .modal-content {
+    width: 95%;
+    padding: 20px;
+    max-height: 95vh;
+  }
+  
+  h2 {
+    font-size: 24px;
+    margin-bottom: 20px;
+  }
+  
+  .close-btn {
+    top: 10px;
+    right: 15px;
+    font-size: 24px;
+  }
+  
+  .form-group {
+    margin-bottom: 15px;
+  }
+  
+  input, select {
+    padding: 12px;
+    font-size: 16px;
+  }
+  
+  .submit-btn {
+    padding: 14px;
+    font-size: 16px;
+  }
 }
 </style>

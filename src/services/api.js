@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'https://psychic-doodle-pjqr4j659r99h5xx-8000.app.github.dev',
+  baseURL: 'https://api.aiwa-capital.com',
   withCredentials: true,
   timeout: 10000
 });

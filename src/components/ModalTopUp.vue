@@ -4,153 +4,151 @@
       <span class="close-btn" @click="$emit('close')">&times;</span>
       <h2>Пополнение баланса</h2>
       
-      <div class="amount-selector">
-        <button 
-          v-for="amount in quickAmounts" 
-          :key="amount"
-          @click="selectAmount(amount)"
-          :class="{ 'active': selectedAmount === amount }"
-        >
-          ${{ amount }}
-        </button>
-      </div>
-      
-      <div class="custom-amount">
-        <input 
-          type="number" 
-          v-model="customAmount" 
-          placeholder="Своя сумма"
-          min="1"
-          @input="validateAmount"
-          @blur="validateAmount"
-          :class="{ 'input-error': amountError }"
-        >
-        <div v-if="amountError" class="error-message">{{ amountError }}</div>
+      <div class="balance-info">
+        <p>Текущий баланс: <span class="balance-amount">${{ currentBalance }}</span></p>
       </div>
       
       <div class="payment-methods">
-        <h3>Выберите способ оплаты:</h3>
-        <div class="method" 
-             v-for="method in paymentMethods" 
-             :key="method.id"
-             @click="selectMethod(method.id)"
-             :class="{ 'selected': selectedMethod === method.id }">
-          <span>{{ method.name }}</span>
-        </div>
-      </div>
-      
-      <!-- Реквизиты для банковской карты -->
-      <div v-if="selectedMethod === 'card'" class="payment-details">
-        <div class="form-group">
-          <label>Номер карты</label>
-          <input 
-            type="text" 
-            v-model="cardNumber" 
-            placeholder="XXXX XXXX XXXX XXXX"
-            @input="formatCardNumber"
-            @blur="validateCardNumber"
-            maxlength="19"
-            :class="{ 'input-error': cardNumberError }"
-          >
-          <div v-if="cardNumberError" class="error-message">{{ cardNumberError }}</div>
-        </div>
-        
-        <div class="card-details-grid">
-          <div class="form-group">
-            <label>Срок действия</label>
-            <div class="card-expiry">
+        <h3>Способ оплаты</h3>
+        <div 
+          class="method"
+          :class="{ active: selectedMethod === 'card' }"
+          @click="selectMethod('card')"
+        >
+          <div class="method-header">
+            <i class="fas fa-credit-card"></i>
+            <div class="method-title">Банковская карта</div>
+            <div class="checkmark" v-if="selectedMethod === 'card'">
+              <i class="fas fa-check"></i>
+            </div>
+          </div>
+          <div class="method-details" v-show="selectedMethod === 'card'">
+            <div class="form-group">
+              <label>Номер карты</label>
               <input 
                 type="text" 
-                v-model="cardExpiry" 
-                placeholder="MM/YY"
-                @input="formatCardExpiry"
-                @blur="validateCardExpiry"
-                maxlength="5"
-                :class="{ 'input-error': cardExpiryError }"
+                v-model="cardNumber" 
+                @input="formatCardNumber"
+                placeholder="0000 0000 0000 0000"
+                :class="{ 'input-error': cardNumberError }"
               >
+              <div class="error-message" v-if="cardNumberError">{{ cardNumberError }}</div>
             </div>
-            <div v-if="cardExpiryError" class="error-message">{{ cardExpiryError }}</div>
+            
+            <div class="card-row">
+              <div class="form-group" style="flex: 2;">
+                <label>Срок действия</label>
+                <input 
+                  type="text" 
+                  v-model="cardExpiry" 
+                  @input="formatCardExpiry"
+                  placeholder="ММ/ГГ"
+                  :class="{ 'input-error': cardExpiryError }"
+                >
+                <div class="error-message" v-if="cardExpiryError">{{ cardExpiryError }}</div>
+              </div>
+              <div class="form-group" style="flex: 1;">
+                <label>CVV</label>
+                <input 
+                  type="password" 
+                  v-model="cardCvv" 
+                  placeholder="123"
+                  :class="{ 'input-error': cardCvvError }"
+                >
+                <div class="error-message" v-if="cardCvvError">{{ cardCvvError }}</div>
+              </div>
+            </div>
           </div>
-          
-          <div class="form-group">
-            <label>CVV</label>
-            <input 
-              type="password" 
-              v-model="cardCVV" 
-              placeholder="XXX"
-              @input="validateCardCVV"
-              @blur="validateCardCVV"
-              maxlength="3"
-              :class="{ 'input-error': cardCVVError }"
-            >
-            <div v-if="cardCVVError" class="error-message">{{ cardCVVError }}</div>
-          </div>
-        </div>
-      </div>
-      
-      <!-- Реквизиты для криптокошелька -->
-      <div v-if="selectedMethod === 'crypto'" class="payment-details">
-        <div class="form-group">
-          <label>Адрес кошелька</label>
-          <input 
-            type="text" 
-            v-model="cryptoAddress" 
-            placeholder="Введите адрес кошелька"
-            @input="validateCryptoAddress"
-            @blur="validateCryptoAddress"
-            :class="{ 'input-error': cryptoAddressError }"
-          >
-          <div v-if="cryptoAddressError" class="error-message">{{ cryptoAddressError }}</div>
         </div>
         
-        <div class="crypto-warning">
-          <i class="fas fa-exclamation-triangle"></i>
-          <p>Убедитесь, что вы используете правильную сеть для перевода. Неправильная сеть может привести к потере средств.</p>
+        <div 
+          class="method"
+          :class="{ active: selectedMethod === 'sbp' }"
+          @click="selectMethod('sbp')"
+        >
+          <div class="method-header">
+            <i class="fas fa-mobile-alt"></i>
+            <div class="method-title">СБП</div>
+            <div class="checkmark" v-if="selectedMethod === 'sbp'">
+              <i class="fas fa-check"></i>
+            </div>
+          </div>
+          <div class="method-details" v-show="selectedMethod === 'sbp'">
+            <div class="form-group">
+              <label>Номер телефона</label>
+              <input 
+                type="tel" 
+                v-model="sbpPhone" 
+                @input="formatSbpPhone"
+                placeholder="+7 (999) 999-99-99"
+                :class="{ 'input-error': sbpPhoneError }"
+              >
+              <div class="error-message" v-if="sbpPhoneError">{{ sbpPhoneError }}</div>
+            </div>
+            
+            <div class="form-group">
+              <label>Банк</label>
+              <select v-model="sbpBank" :class="{ 'input-error': sbpBankError }">
+                <option value="">Выберите банк</option>
+                <option value="sberbank">Сбербанк</option>
+                <option value="tinkoff">Тинькофф</option>
+                <option value="vtb">ВТБ</option>
+                <option value="gazprombank">Газпромбанк</option>
+                <option value="alfabank">Альфа-Банк</option>
+              </select>
+              <div class="error-message" v-if="sbpBankError">{{ sbpBankError }}</div>
+            </div>
+          </div>
         </div>
       </div>
       
-      <!-- Реквизиты для СБП -->
-      <div v-if="selectedMethod === 'sbp'" class="payment-details">
-        <div class="form-group">
-          <label>Номер телефона</label>
-          <input 
-            type="tel" 
-            v-model="sbpPhone" 
-            placeholder="+7 (XXX) XXX-XX-XX"
-            @input="formatSbpPhone"
-            @blur="validateSbpPhone"
-            maxlength="18"
-            :class="{ 'input-error': sbpPhoneError }"
+      <div class="amount-section">
+        <h3>Сумма пополнения</h3>
+
+        <div class="amount-buttons">
+          <button 
+            v-for="amount in quickAmounts" 
+            :key="amount"
+            :class="['amount-btn', { selected: selectedAmount === amount }]"
+            @click="selectAmount(amount)"
           >
-          <div v-if="sbpPhoneError" class="error-message">{{ sbpPhoneError }}</div>
+            ${{ amount }}
+          </button>
+          <button 
+            :class="['amount-btn', { selected: customAmountActive }]"
+            @click="selectCustomAmount"
+          >
+            Своя
+          </button>
         </div>
         
-        <div class="form-group">
-          <label>Выберите банк</label>
-          <select 
-            v-model="sbpBank" 
-            @change="validateSbpBank"
-            :class="{ 'input-error': sbpBankError }"
+        <div class="form-group" v-show="customAmountActive">
+          <label>Введите сумму ($)</label>
+          <input 
+            type="number" 
+            v-model="customAmount" 
+            placeholder="Введите сумму"
+            min="1"
+            max="10000"
+            @input="validateAmount"
+            :class="{ 'input-error': amountError }"
           >
-            <option value="">Выберите банк</option>
-            <option v-for="bank in sbpBanks" :key="bank.id" :value="bank.id">
-              {{ bank.name }}
-            </option>
-          </select>
-          <div v-if="sbpBankError" class="error-message">{{ sbpBankError }}</div>
+          <div class="error-message" v-if="amountError">{{ amountError }}</div>
+        </div>
+        
+        <div class="fee-info">
+          <p>Комиссия: ${{ feeAmount }} ({{ feePercentage }}%)</p>
+          <p class="total">Итого к оплате: ${{ totalAmount }}</p>
         </div>
       </div>
       
-      <button 
-        class="submit-btn" 
-        :disabled="isFormInvalid"
-        @click="processTopUp"
-      >
-        Пополнить ${{ finalAmount }}
+      <button class="submit-btn" @click="processPayment" :disabled="isFormInvalid">
+        Пополнить
       </button>
       
-      <div v-if="successMessage" class="success-message">
-        {{ successMessage }}
+      <div class="success-message" v-if="showSuccess">
+        <i class="fas fa-check-circle"></i>
+        Пополнение успешно оформлено! Средства зачислены на ваш баланс.
       </div>
     </div>
   </div>
@@ -160,100 +158,61 @@
 export default {
   data() {
     return {
-      selectedAmount: 100,
-      customAmount: '',
+      currentBalance: 5000,
       selectedMethod: 'card',
-      quickAmounts: [50, 100, 250, 500, 1000],
-      paymentMethods: [
-        { id: 'card', name: 'Банковская карта' },
-        { id: 'crypto', name: 'Криптовалюта' },
-        { id: 'sbp', name: 'СБП' }
-      ],
-      sbpBanks: [
-        { id: 'sberbank', name: 'Сбербанк' },
-        { id: 'tinkoff', name: 'Тинькофф' },
-        { id: 'vtb', name: 'ВТБ' },
-        { id: 'alfabank', name: 'Альфа-Банк' },
-        { id: 'raiffeisen', name: 'Райффайзенбанк' },
-        { id: 'gazprombank', name: 'Газпромбанк' }
-      ],
-      
-      // Реквизиты
       cardNumber: '',
       cardExpiry: '',
-      cardCVV: '',
-      cryptoAddress: '',
+      cardCvv: '',
       sbpPhone: '',
       sbpBank: '',
-      
-      // Ошибки
-      amountError: '',
+      selectedAmount: 100,
+      customAmount: '',
+      customAmountActive: false,
+      quickAmounts: [50, 100, 250, 500, 1000],
+      feePercentage: 2.5,
       cardNumberError: '',
       cardExpiryError: '',
-      cardCVVError: '',
-      cryptoAddressError: '',
+      cardCvvError: '',
       sbpPhoneError: '',
       sbpBankError: '',
-      
-      // Статус
-      successMessage: ''
+      amountError: '',
+      showSuccess: false
     }
   },
   computed: {
-    finalAmount() {
-      return this.customAmount ? Number(this.customAmount) : this.selectedAmount
+    feeAmount() {
+      const amount = this.customAmount || this.selectedAmount;
+      return amount ? (amount * this.feePercentage / 100).toFixed(2) : 0;
+    },
+    totalAmount() {
+      const amount = this.customAmount || this.selectedAmount;
+      return amount ? (parseFloat(amount) + parseFloat(this.feeAmount)).toFixed(2) : 0;
     },
     isFormInvalid() {
-      return !!this.amountError || 
-             (this.selectedMethod === 'card' && (!!this.cardNumberError || !!this.cardExpiryError || !!this.cardCVVError)) ||
-             (this.selectedMethod === 'crypto' && !!this.cryptoAddressError) ||
-             (this.selectedMethod === 'sbp' && (!!this.sbpPhoneError || !!this.sbpBankError));
+      return !!this.cardNumberError || 
+             !!this.cardExpiryError || 
+             !!this.cardCvvError || 
+             !!this.sbpPhoneError || 
+             !!this.sbpBankError || 
+             !!this.amountError;
     }
   },
   methods: {
+    selectMethod(method) {
+      this.selectedMethod = method;
+      this.clearErrors();
+    },
+    
     selectAmount(amount) {
       this.selectedAmount = amount;
       this.customAmount = '';
+      this.customAmountActive = false;
       this.validateAmount();
     },
     
-    selectMethod(methodId) {
-      this.selectedMethod = methodId;
-      // Сброс ошибок при смене метода
-      this.resetErrors();
-    },
-    
-    resetErrors() {
-      this.amountError = '';
-      this.cardNumberError = '';
-      this.cardExpiryError = '';
-      this.cardCVVError = '';
-      this.cryptoAddressError = '';
-      this.sbpPhoneError = '';
-      this.sbpBankError = '';
-    },
-    
-    // Валидация суммы
-    validateAmount() {
-      const amount = this.customAmount || this.selectedAmount;
-      
-      if (!amount) {
-        this.amountError = 'Введите сумму';
-        return false;
-      }
-      
-      if (amount < 1) {
-        this.amountError = 'Минимальная сумма $1';
-        return false;
-      }
-      
-      if (amount > 10000) {
-        this.amountError = 'Максимальная сумма $10,000';
-        return false;
-      }
-      
-      this.amountError = '';
-      return true;
+    selectCustomAmount() {
+      this.customAmountActive = true;
+      this.selectedAmount = null;
     },
     
     // Валидация номера карты
@@ -268,25 +227,30 @@ export default {
         formattedValue += value[i];
       }
       
-      this.cardNumber = formattedValue.substring(0, 19);
+      // Ограничиваем длину
+      if (formattedValue.length > 19) {
+        formattedValue = formattedValue.substring(0, 19);
+      }
+      
+      this.cardNumber = formattedValue;
       this.validateCardNumber();
     },
     
     validateCardNumber() {
-      const cardNumber = this.cardNumber.replace(/\s/g, '');
-      
-      if (!cardNumber) {
+      const number = this.cardNumber.replace(/\s/g, '');
+      if (!number) {
         this.cardNumberError = 'Введите номер карты';
         return false;
       }
       
-      if (cardNumber.length < 16) {
+      if (number.length < 16) {
         this.cardNumberError = 'Номер карты должен содержать 16 цифр';
         return false;
       }
       
-      // Проверка Луна
-      if (!this.validateLuhn(cardNumber)) {
+      // Проверка на валидность (упрощенная)
+      if (!/^\d{16}$/.test(number)) {
+
         this.cardNumberError = 'Некорректный номер карты';
         return false;
       }
@@ -295,65 +259,50 @@ export default {
       return true;
     },
     
-    validateLuhn(cardNumber) {
-      let sum = 0;
-      let shouldDouble = false;
-      
-      for (let i = cardNumber.length - 1; i >= 0; i--) {
-        let digit = parseInt(cardNumber.charAt(i));
-        
-        if (shouldDouble) {
-          digit *= 2;
-          if (digit > 9) {
-            digit -= 9;
-          }
-        }
-        
-        sum += digit;
-        shouldDouble = !shouldDouble;
-      }
-      
-      return sum % 10 === 0;
-    },
-    
-    // Валидация срока действия карты
+    // Валидация срока действия
     formatCardExpiry() {
       let value = this.cardExpiry.replace(/\D/g, '');
+      let formattedValue = '';
       
-      if (value.length > 2) {
-        this.cardExpiry = value.substring(0, 2) + '/' + value.substring(2, 4);
-      } else {
-        this.cardExpiry = value;
+      if (value.length > 0) {
+        formattedValue = value.substring(0, 2);
+        if (value.length >= 2) {
+          formattedValue += '/' + value.substring(2, 4);
+        }
       }
       
+      // Ограничиваем длину
+      if (formattedValue.length > 5) {
+        formattedValue = formattedValue.substring(0, 5);
+      }
+      
+      this.cardExpiry = formattedValue;
       this.validateCardExpiry();
     },
     
     validateCardExpiry() {
       const expiry = this.cardExpiry.replace(/\D/g, '');
-      
       if (!expiry) {
         this.cardExpiryError = 'Введите срок действия';
         return false;
       }
       
       if (expiry.length !== 4) {
-        this.cardExpiryError = 'Некорректный формат (MM/YY)';
+        this.cardExpiryError = 'Срок действия должен содержать 4 цифры';
         return false;
       }
       
       const month = parseInt(expiry.substring(0, 2));
-      const year = parseInt('20' + expiry.substring(2, 4));
+      const year = parseInt(expiry.substring(2, 4));
+      const currentYear = new Date().getFullYear() % 100;
+      const currentMonth = new Date().getMonth() + 1;
       
       if (month < 1 || month > 12) {
-        this.cardExpiryError = 'Некорректный месяц';
+        this.cardExpiryError = 'Месяц должен быть от 01 до 12';
         return false;
       }
       
-      const today = new Date();
-      const expiryDate = new Date(year, month, 1);
-      
-      if (expiryDate < today) {
+      if (year < currentYear || (year === currentYear && month < currentMonth)) {
         this.cardExpiryError = 'Срок действия истек';
         return false;
       }
@@ -363,35 +312,24 @@ export default {
     },
     
     // Валидация CVV
-    validateCardCVV() {
-      if (!this.cardCVV) {
-        this.cardCVVError = 'Введите CVV';
+    validateCardCvv() {
+      const cvv = this.cardCvv;
+      if (!cvv) {
+        this.cardCvvError = 'Введите CVV код';
         return false;
       }
       
-      if (this.cardCVV.length < 3) {
-        this.cardCVVError = 'CVV должен содержать 3 цифры';
+      if (cvv.length < 3 || cvv.length > 4) {
+        this.cardCvvError = 'CVV должен содержать 3-4 цифры';
         return false;
       }
       
-      this.cardCVVError = '';
-      return true;
-    },
-    
-    // Валидация криптокошелька
-    validateCryptoAddress() {
-      if (!this.cryptoAddress) {
-        this.cryptoAddressError = 'Введите адрес кошелька';
+      if (!/^\d{3,4}$/.test(cvv)) {
+        this.cardCvvError = 'CVV должен содержать только цифры';
         return false;
       }
       
-      // Простая проверка формата (начинается с 1, 3 или 0x)
-      if (!/^[13][a-km-zA-HJ-NP-Z0-9]{25,34}$|^(0x)?[a-fA-F0-9]{40}$/.test(this.cryptoAddress)) {
-        this.cryptoAddressError = 'Некорректный адрес кошелька';
-        return false;
-      }
-      
-      this.cryptoAddressError = '';
+      this.cardCvvError = '';
       return true;
     },
     
@@ -413,20 +351,29 @@ export default {
         formattedValue += '-' + value.substring(9, 11);
       }
       
+      // Ограничиваем длину
+      if (formattedValue.length > 18) {
+        formattedValue = formattedValue.substring(0, 18);
+      }
+      
       this.sbpPhone = formattedValue;
       this.validateSbpPhone();
     },
     
     validateSbpPhone() {
       const phone = this.sbpPhone.replace(/\D/g, '');
-      
       if (!phone) {
         this.sbpPhoneError = 'Введите номер телефона';
         return false;
       }
       
-      if (phone.length !== 11 || !phone.startsWith('7')) {
-        this.sbpPhoneError = 'Некорректный номер телефона';
+      if (phone.length !== 11) {
+        this.sbpPhoneError = 'Номер телефона должен содержать 11 цифр';
+        return false;
+      }
+      
+      if (!/^\d{11}$/.test(phone)) {
+        this.sbpPhoneError = 'Некорректный формат номера';
         return false;
       }
       
@@ -444,73 +391,73 @@ export default {
       return true;
     },
     
-    processTopUp() {
-      // Валидация всех полей
-      this.validateAmount();
+    // Валидация суммы
+    validateAmount() {
+      const amount = this.customAmount || this.selectedAmount;
+      if (!amount) {
+        this.amountError = 'Введите сумму';
+        return false;
+      }
       
+      if (amount < 1) {
+        this.amountError = 'Минимальная сумма $1';
+        return false;
+      }
+      
+      if (amount > 10000) {
+        this.amountError = 'Максимальная сумма $10,000';
+        return false;
+      }
+
+      
+      this.amountError = '';
+      return true;
+    },
+    
+    clearErrors() {
+      this.cardNumberError = '';
+      this.cardExpiryError = '';
+      this.cardCvvError = '';
+      this.sbpPhoneError = '';
+      this.sbpBankError = '';
+      this.amountError = '';
+    },
+    
+    processPayment() {
+      this.clearErrors();
+      
+      // Валидация выбранного метода
       if (this.selectedMethod === 'card') {
         this.validateCardNumber();
         this.validateCardExpiry();
-        this.validateCardCVV();
-      } else if (this.selectedMethod === 'crypto') {
-        this.validateCryptoAddress();
+        this.validateCardCvv();
       } else if (this.selectedMethod === 'sbp') {
         this.validateSbpPhone();
         this.validateSbpBank();
       }
       
-      // Проверка на наличие ошибок
+      // Валидация суммы
+      this.validateAmount();
+      
+      // Проверка на ошибки
       if (this.isFormInvalid) {
         return;
       }
       
-      // Эмуляция процесса пополнения
-      this.successMessage = `Пополнение на $${this.finalAmount} обрабатывается...`;
+      // Симуляция процесса оплаты
+      this.showSuccess = true;
       
-      // Здесь будет запрос к API
-      console.log('Пополнение:', {
-        amount: this.finalAmount,
-        method: this.selectedMethod,
-        details: this.getPaymentDetails()
-      });
-      
-      // Имитация успешного пополнения через 2 секунды
+      // Через 2 секунды закрываем модальное окно
       setTimeout(() => {
-        this.successMessage = `Баланс успешно пополнен на $${this.finalAmount}!`;
-        
-        // Через 1.5 секунды закрываем модальное окно
-        setTimeout(() => {
-          this.$emit('close');
-        }, 1500);
+        this.$emit('close');
       }, 2000);
-    },
-    
-    getPaymentDetails() {
-      switch (this.selectedMethod) {
-        case 'card':
-          return {
-            cardNumber: this.cardNumber.replace(/\s/g, ''),
-            expiry: this.cardExpiry,
-            last4: this.cardNumber.replace(/\s/g, '').slice(-4)
-          };
-        case 'crypto':
-          return {
-            address: this.cryptoAddress
-          };
-        case 'sbp':
-          return {
-            phone: this.sbpPhone.replace(/\D/g, ''),
-            bank: this.sbpBanks.find(b => b.id === this.sbpBank)?.name
-          };
-        default:
-          return {};
-      }
     }
   }
 }
 </script>
 
 <style scoped>
+/* Используем те же стили, что и в ModalWithdraw.vue для consistency */
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -532,6 +479,9 @@ export default {
   max-width: 500px;
   position: relative;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  /* Добавляем ограничение по высоте и прокрутку */
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .close-btn {
@@ -555,39 +505,89 @@ h2 {
   font-size: 28px;
 }
 
-.amount-selector {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
-  margin-bottom: 20px;
+.balance-info {
+  text-align: center;
+  margin-bottom: 25px;
+  padding: 15px;
+  background: rgba(72, 187, 120, 0.1);
+  border-radius: 10px;
+  color: #e2e8f0;
 }
 
-button {
-  padding: 12px;
-  background: #2d3748;
-  border: 2px solid #4a5568;
-  color: white;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s;
+.balance-amount {
+  font-weight: 700;
+  color: #48bb78;
+  font-size: 1.2em;
+}
+
+.payment-methods h3 {
+  color: #e2e8f0;
+  margin-bottom: 15px;
   font-weight: 500;
 }
 
-button:hover {
-  background: #4a5568;
-  transform: translateY(-2px);
+.method {
+  padding: 16px;
+  background: #2d3748;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 2px solid transparent;
 }
 
-button.active {
-  background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+.method:hover {
   border-color: #48bb78;
 }
 
-.custom-amount {
-  margin: 20px 0;
+.method.active {
+  border-color: #48bb78;
+  background: rgba(72, 187, 120, 0.1);
 }
 
-.custom-amount input {
+.method-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.method-header i {
+  color: #48bb78;
+  font-size: 1.2rem;
+}
+
+.method-title {
+  flex-grow: 1;
+  font-weight: 500;
+  color: white;
+}
+
+.checkmark {
+  color: #48bb78;
+  font-size: 1.2rem;
+}
+
+.method-details {
+  margin-top: 15px;
+  padding: 15px;
+  background: rgba(72, 187, 120, 0.05);
+  border-radius: 8px;
+  border: 1px solid rgba(72, 187, 120, 0.1);
+}
+
+.form-group {
+  margin-bottom: 15px;
+}
+
+label {
+  display: block;
+  margin-bottom: 8px;
+  color: #e2e8f0;
+  font-weight: 500;
+}
+
+input, select {
+  box-sizing: border-box;
   width: 100%;
   padding: 14px;
   background: #2d3748;
@@ -597,9 +597,18 @@ button.active {
   font-size: 16px;
 }
 
-.custom-amount input:focus {
+input:focus, select:focus {
   outline: none;
   border-color: #48bb78;
+}
+
+.card-row {
+  display: flex;
+  gap: 10px;
+}
+
+.card-row .form-group {
+  flex: 1;
 }
 
 .input-error {
@@ -621,102 +630,66 @@ button.active {
   to { opacity: 1; transform: translateY(0); }
 }
 
-.payment-methods {
+.amount-section {
   margin: 25px 0;
 }
 
-.payment-methods h3 {
+.amount-section h3 {
   color: #e2e8f0;
   margin-bottom: 15px;
   font-weight: 500;
 }
 
-.method {
-  padding: 16px;
+.amount-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+
+.amount-btn {
+  padding: 12px 16px;
   background: #2d3748;
-  border-radius: 10px;
-  margin-bottom: 12px;
+  border: 1px solid #4a5568;
+  border-radius: 8px;
+  color: #e2e8f0;
+  font-size: 16px;
   cursor: pointer;
   transition: all 0.2s;
-  border: 2px solid transparent;
+  flex: 1 1 calc(25% - 10px);
+  min-width: 80px;
 }
 
-.method:hover {
+.amount-btn:hover {
   background: #4a5568;
-}
-
-.method.selected {
-  background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
   border-color: #48bb78;
 }
 
-.payment-details {
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.form-group {
-  margin-bottom: 20px;
-}
-
-label {
-  display: block;
-  margin-bottom: 8px;
-  color: #e2e8f0;
-  font-weight: 500;
-}
-
-input, select {
-  width: 100%;
-  padding: 14px;
-  background: #2d3748;
-  border: 2px solid #4a5568;
-  border-radius: 8px;
+.amount-btn.selected {
+  background: #48bb78;
+  border-color: #48bb78;
   color: white;
-  font-size: 16px;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(72, 187, 120, 0.2);
 }
 
-input:focus, select:focus {
-  outline: none;
-  border-color: #48bb78;
+.fee-info {
+  background: rgba(255, 255, 255, 0.05);
+  padding: 15px;
+  border-radius: 10px;
+  margin: 20px 0;
 }
 
-.card-details-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 15px;
+.fee-info p {
+  margin: 8px 0;
+  color: #e2e8f0;
 }
 
-.card-expiry {
-  display: flex;
-}
-
-.card-expiry input {
-  flex: 1;
-}
-
-.crypto-warning {
-  background: rgba(229, 62, 62, 0.1);
-  border-left: 3px solid #e53e3e;
-  border-radius: 4px;
-  padding: 12px 15px;
-  margin-top: 10px;
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-}
-
-.crypto-warning i {
-  color: #e53e3e;
-  margin-top: 3px;
-}
-
-.crypto-warning p {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.9rem;
-  line-height: 1.4;
-  margin: 0;
+.total {
+  font-weight: 700;
+  color: #48bb78;
+  font-size: 1.1em;
 }
 
 .submit-btn {
@@ -755,14 +728,39 @@ input:focus, select:focus {
   animation: fadeIn 0.5s;
 }
 
+.success-message i {
+  margin-right: 8px;
+}
+
 /* Адаптивность */
 @media (max-width: 480px) {
-  input, button {
-    max-width: 100%;
+  .modal-content {
+    width: 95%;
+    padding: 20px;
+    max-height: 95vh;
   }
   
   h2 {
     font-size: 24px;
+    margin-bottom: 20px;
+  }
+  
+  .close-btn {
+    top: 10px;
+    right: 15px;
+    font-size: 24px;
+  }
+  
+  input, button {
+    max-width: 100%;
+  }
+  
+  .card-row {
+    flex-direction: column;
+  }
+  
+  .amount-btn {
+    flex: 1 1 100%;
   }
 }
 </style>

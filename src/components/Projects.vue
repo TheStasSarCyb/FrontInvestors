@@ -926,4 +926,23 @@ i {
     order: 2; /* Информация о проекте идет после калькулятора */
   }
 }
+
+@media (max-width: 500px){
+  .modal-content{
+    display: block;
+  }
+
+  .project-stats-grid{
+    display: block;
+  }
+
+  .input-group{
+    box-sizing: border-box;
+    display: block;
+  }
+
+  .project-modal-overlay{
+    padding: 0%;
+  }
+}
 </style>

@@ -17,7 +17,7 @@
       
       <!-- Навигационные ссылки -->
       <div class="nav-links" :class="{ 'mobile-active': isMobileMenuOpen }">
-        <router-link to="/news" @click="closeMobileMenu">
+        <router-link to="/" @click="closeMobileMenu">
           Новости
         </router-link>
         <router-link to="/projects" @click="closeMobileMenu">

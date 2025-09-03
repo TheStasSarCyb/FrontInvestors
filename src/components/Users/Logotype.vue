@@ -7,7 +7,7 @@ export default {
   },
   methods: {
     async loadImages() {
-      const img = await import('@/Images/NewLogo.PNG');
+      const img = await import('../../Images/NewLogo.PNG');
       this.images.push(img.default);
     },
   },

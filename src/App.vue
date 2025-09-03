@@ -1,7 +1,8 @@
 <template>
   <div id="app">
+    <LoadingSpinner v-if="store.isLoading"/>
     <!-- Navbar отображается только НЕ на странице регистрации -->
-    <Navbar v-if="$route.path !== '/' && $route.path !== '/login'" />
+    <Navbar v-if="$route.path !== '/registration' && $route.path !== '/login' && $route.path !== '/adminlogin' && $route.path !== '/admindashboard'" />
     
     <div class="content">
       <router-view />
@@ -10,11 +11,19 @@
 </template>
 
 <script>
-import Navbar from './components/Navbar.vue'
+import Navbar from './components/Users/Navbar.vue'
+import LoadingSpinner from './components/Users/LoadingSpinner.vue'
+import { store } from './store/loading';
 
 export default {
   components: {
+    LoadingSpinner,
     Navbar
+  },
+  data(){
+    return{
+      store
+    }
   }
 }
 </script>

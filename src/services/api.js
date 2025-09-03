@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'https://api.aiwa-capital.com',
+  baseURL: 'https://aiwa-capital.com',
   withCredentials: true,
   timeout: 10000
 });

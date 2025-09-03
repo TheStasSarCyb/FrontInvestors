@@ -25,12 +25,12 @@
         @click="openProjectDetails(project)"
       >
         <div class="project-image" :style="{ backgroundImage: 'url(' + project.image + ')' }">
-          <div class="project-progress">
-            <div class="progress-label">Собрано: {{ project.fundedPercentage }}%</div>
-            <div class="progress-bar">
-              <div class="progress-fill" :style="{ width: project.fundedPercentage + '%', background: getProgressColor(project.fundedPercentage) }"></div>
-            </div>
-          </div>
+          <!-- <div class="project-progress"> -->
+            <!-- <div class="progress-label">Собрано: {{ project.fundedPercentage }}%</div> -->
+            <!-- <div class="progress-bar"> -->
+              <!-- <div class="progress-fill" :style="{ width: project.fundedPercentage + '%', background: getProgressColor(project.fundedPercentage) }"></div> -->
+            <!-- </div> -->
+          <!-- </div> -->
         </div>
         <div class="project-content">
           <div class="project-meta">
@@ -81,10 +81,10 @@
                 <div class="stat-value">{{ selectedProject.startDate }}</div>
                 <div class="stat-label">Дата старта</div>
               </div>
-              <div class="stat-card">
+              <!-- <div class="stat-card">
                 <div class="stat-value">{{ selectedProject.fundedPercentage }}%</div>
                 <div class="stat-label">Собрано средств</div>
-              </div>
+              </div> -->
             </div>
             <div class="project-description">
               <h3><i class="fas fa-info-circle"></i> О проекте</h3>
@@ -98,10 +98,10 @@
                   <h4><i class="fas fa-chart-line"></i> Ожидаемая доходность</h4>
                   <p>{{ selectedProject.returnRate }}% годовых ({{ Math.round(selectedProject.returnRate / 12) }}% ежемесячно)</p>
                 </div>
-                <div class="detail-item">
+                <!-- <div class="detail-item">
                   <h4><i class="fas fa-shield-alt"></i> Гарантии</h4>
                   <p>{{ selectedProject.guarantees }}</p>
-                </div>
+                </div> -->
               </div>
             </div>
           </div>
@@ -151,7 +151,10 @@
     </div>
   </div>
 </template>
+
 <script>
+import adminService from '../../services/adminService';
+
 export default {
   data() {
     return {
@@ -160,93 +163,100 @@ export default {
       selectedProject: null,
       investmentAmount: 1000,
       userBalance: 5000,
-      projects: [
-        { 
-          id: 1, 
-          name: 'Эко-энергетика', 
-          description: 'Проект по установке солнечных панелей в жилых районах города. Цель - снизить потребление традиционной энергии на 30% в течение 3 лет. Проект уже реализован в 5 районах, охватывая более 10 000 домохозяйств.',
-          industry: 'Возобновляемая энергетика',
-          returnRate: 15.5,
-          duration: 12,
-          minInvestment: 500,
-          startDate: '15.07.2023',
-          riskLevel: 'Средний',
-          fundedPercentage: 75,
-          image: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-          guarantees: 'Залог недвижимости компании, страхование проекта',
-          totalAmount: 1000000,
-          currentFunding: 750000
-        },
-        { 
-          id: 2, 
-          name: 'Технологический стартап', 
-          description: 'Разработка инновационной платформы для удаленной работы с использованием технологий AI. Проект находится на стадии тестирования, первые результаты уже показывают рост производительности на 40% у тестовых компаний.',
-          industry: 'IT и технологии',
-          returnRate: 22.0,
-          duration: 18,
-          minInvestment: 1000,
-          startDate: '20.07.2023',
-          riskLevel: 'Высокий',
-          fundedPercentage: 45,
-          image: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-          guarantees: 'Патенты на технологии, предварительные контракты с клиентами',
-          totalAmount: 2000000,
-          currentFunding: 900000
-        },
-        { 
-          id: 3, 
-          name: 'Недвижимость', 
-          description: 'Строительство жилого комплекса бизнес-класса в центре города. Проект включает 150 квартир, коммерческие помещения и парковку на 200 машин. На текущий момент завершено 90% строительства.',
-          industry: 'Недвижимость',
-          returnRate: 12.5,
-          duration: 24,
-          minInvestment: 2000,
-          startDate: '01.06.2023',
-          riskLevel: 'Низкий',
-          fundedPercentage: 90,
-          image: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-          guarantees: 'Юридически оформленная недвижимость в залоге, страхование строительства',
-          totalAmount: 5000000,
-          currentFunding: 4500000
-        },
-        { 
-          id: 4, 
-          name: 'Сельское хозяйство', 
-          description: 'Создание современного тепличного комплекса для выращивания овощей и зелени. Проект использует передовые технологии гидропоники и автоматизации, что позволяет увеличить урожайность в 3 раза по сравнению с традиционными методами.',
-          industry: 'Сельское хозяйство',
-          returnRate: 18.0,
-          duration: 36,
-          minInvestment: 750,
-          startDate: '01.09.2023',
-          riskLevel: 'Средний',
-          fundedPercentage: 30,
-          image: 'https://images.unsplash.com/photo-1519716867063-a7b1b6a044a9?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-          guarantees: 'Залог сельскохозяйственной техники и урожая, государственные субсидии',
-          totalAmount: 1500000,
-          currentFunding: 450000
-        },
-        { 
-          id: 5, 
-          name: 'Медицинские технологии', 
-          description: 'Разработка и производство инновационных медицинских устройств для диагностики и лечения хронических заболеваний. Продукты прошли предварительные клинические испытания с положительными результатами.',
-          industry: 'Медицина',
-          returnRate: 19.5,
-          duration: 30,
-          minInvestment: 1500,
-          startDate: '15.08.2023',
-          riskLevel: 'Высокий',
-          fundedPercentage: 60,
-          image: 'https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-          guarantees: 'Патенты на изобретения, контракты с медицинскими учреждениями',
-          totalAmount: 2500000,
-          currentFunding: 1500000
-        }
+      projectsList: [
+        // { 
+        //   id: 1, 
+        //   name: 'Эко-энергетика', 
+        //   description: 'Проект по установке солнечных панелей в жилых районах города. Цель - снизить потребление традиционной энергии на 30% в течение 3 лет. Проект уже реализован в 5 районах, охватывая более 10 000 домохозяйств.',
+        //   industry: 'Возобновляемая энергетика',
+        //   returnRate: 15.5,
+        //   duration: 12,
+        //   minInvestment: 500,
+        //   startDate: '15.07.2023',
+        //   riskLevel: 'Средний',
+        //   fundedPercentage: 75,
+        //   image: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
+        //   guarantees: 'Залог недвижимости компании, страхование проекта',
+        //   totalAmount: 1000000,
+        //   currentFunding: 750000
+        // },
+        // { 
+        //   id: 2, 
+        //   name: 'Технологический стартап', 
+        //   description: 'Разработка инновационной платформы для удаленной работы с использованием технологий AI. Проект находится на стадии тестирования, первые результаты уже показывают рост производительности на 40% у тестовых компаний.',
+        //   industry: 'IT и технологии',
+        //   returnRate: 22.0,
+        //   duration: 18,
+        //   minInvestment: 1000,
+        //   startDate: '20.07.2023',
+        //   riskLevel: 'Высокий',
+        //   fundedPercentage: 45,
+        //   image: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
+        //   guarantees: 'Патенты на технологии, предварительные контракты с клиентами',
+        //   totalAmount: 2000000,
+        //   currentFunding: 900000
+        // },
+        // { 
+        //   id: 3, 
+        //   name: 'Недвижимость', 
+        //   description: 'Строительство жилого комплекса бизнес-класса в центре города. Проект включает 150 квартир, коммерческие помещения и парковку на 200 машин. На текущий момент завершено 90% строительства.',
+        //   industry: 'Недвижимость',
+        //   returnRate: 12.5,
+        //   duration: 24,
+        //   minInvestment: 2000,
+        //   startDate: '01.06.2023',
+        //   riskLevel: 'Низкий',
+        //   fundedPercentage: 90,
+        //   image: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
+        //   guarantees: 'Юридически оформленная недвижимость в залоге, страхование строительства',
+        //   totalAmount: 5000000,
+        //   currentFunding: 4500000
+        // },
+        // { 
+        //   id: 4, 
+        //   name: 'Сельское хозяйство', 
+        //   description: 'Создание современного тепличного комплекса для выращивания овощей и зелени. Проект использует передовые технологии гидропоники и автоматизации, что позволяет увеличить урожайность в 3 раза по сравнению с традиционными методами.',
+        //   industry: 'Сельское хозяйство',
+        //   returnRate: 18.0,
+        //   duration: 36,
+        //   minInvestment: 750,
+        //   startDate: '01.09.2023',
+        //   riskLevel: 'Средний',
+        //   fundedPercentage: 30,
+        //   image: 'https://images.unsplash.com/photo-1519716867063-a7b1b6a044a9?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
+        //   guarantees: 'Залог сельскохозяйственной техники и урожая, государственные субсидии',
+        //   totalAmount: 1500000,
+        //   currentFunding: 450000
+        // },
+        // { 
+        //   id: 5, 
+        //   name: 'Медицинские технологии', 
+        //   description: 'Разработка и производство инновационных медицинских устройств для диагностики и лечения хронических заболеваний. Продукты прошли предварительные клинические испытания с положительными результатами.',
+        //   industry: 'Медицина',
+        //   returnRate: 19.5,
+        //   duration: 30,
+        //   minInvestment: 1500,
+        //   startDate: '15.08.2023',
+        //   riskLevel: 'Высокий',
+        //   fundedPercentage: 60,
+        //   image: 'https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
+        //   guarantees: 'Патенты на изобретения, контракты с медицинскими учреждениями',
+        //   totalAmount: 2500000,
+        //   currentFunding: 1500000
+        // }
       ]
     }
   },
+  // mounted:{
+  //   const [projectsList] = await adminService.getUsers(),
+  // },
+  async created() {
+    await this.loadData();
+  },
   computed: {
+    
     filteredProjects() {
-      let filtered = this.projects;
+      let filtered = this.projectsList;
       // Поиск по названию и описанию
       if (this.searchQuery) {
         const query = this.searchQuery.toLowerCase();
@@ -268,6 +278,15 @@ export default {
     }
   },
   methods: {
+    async loadData(){
+      const response = await adminService.getProjects();
+      for (let proj in response.data){
+        console.log(response.data[proj]);
+        this.projectsList.push(response.data[proj])
+      }
+      console.log(response.data);
+      console.log(this.projectsList);
+    },
     getProgressColor(percentage) {
       if (percentage >= 80) return 'linear-gradient(90deg, #48bb78, #38a169)';
       if (percentage >= 50) return 'linear-gradient(90deg, #ecc94b, #dd6b20)';

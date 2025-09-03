@@ -12,6 +12,7 @@
           @input="validateEmail"
           @blur="validateEmail"
           :class="{ 'input-error': errors.email }"
+          :disabled="load === 1"
         >
         <div v-if="errors.email" class="error-message">{{ errors.email }}</div>
       </div>
@@ -25,18 +26,25 @@
           @input="validatePassword"
           @blur="validatePassword"
           :class="{ 'input-error': errors.password }"
+          :disabled="load === 1"
         >
         <div v-if="errors.password" class="error-message">{{ errors.password }}</div>
       </div>
 
-      <button class="button-submit" type="submit" :disabled="isFormInvalid">Войти</button>
+      <button class="button-submit" type="submit" :disabled="isFormInvalid">
+        <span v-if="load !== 1">Войти</span>
+        <span v-else class="loading-container">
+          <div class="loading-spinner"></div>
+          <span>Входим...</span>
+        </span>
+      </button>
       
       <div v-if="successMessage" class="success-message">
         {{ successMessage }}
       </div>
     </form>
     <div class="login-link">
-    Впервые у нас? <router-link to="/">Зарегистрироваться</router-link>
+    Впервые у нас? <router-link to="/registration">Зарегистрироваться</router-link>
     </div>
   </div>
 </template>
@@ -61,7 +69,7 @@ export default {
   },
   computed: {
     isFormInvalid() {
-      return !!this.errors.email || !!this.errors.password 
+      return !!this.errors.email || !!this.errors.password || this.load === 1
     }
   },
   methods: {
@@ -98,6 +106,7 @@ export default {
     },
     async login() {
       if (this.validateForm()) {
+        this.load = 1
         try {
           await authService.login(this.email, this.password);
           
@@ -114,10 +123,11 @@ export default {
           }));
           
           // Перенаправляем на главную
-          this.$router.push('/');
+          this.$router.push('/main');
         } catch (error) {
           this.errorMessage = 'Неверный email или пароль. Попробуйте еще раз.';
         }
+        this.load = 0
       }
     }
   }
@@ -140,7 +150,10 @@ export default {
 
 .button-submit{
   width: 100%;
-
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 h1 {
@@ -206,6 +219,7 @@ button {
   cursor: pointer;
   transition: all 0.3s;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  position: relative;
 }
 
 button:hover:not(:disabled) {
@@ -219,6 +233,28 @@ button:disabled {
   cursor: not-allowed;
   transform: none;
   box-shadow: none;
+}
+
+/* Анимация загрузки */
+.loading-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.loading-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top: 2px solid white;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 @keyframes fadeIn {
@@ -255,8 +291,6 @@ button:disabled {
   color: #38a169;
   text-decoration: underline;
 }
-
-
 
 @media (max-width: 900px){
   .cont-form{

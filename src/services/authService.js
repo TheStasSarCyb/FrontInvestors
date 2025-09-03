@@ -32,6 +32,36 @@ class AuthService {
       withCredentials: true 
     });
   }
+
+  registerWithVerification(email, password, name, phone) {
+    return axios.post(API_URL + 'register-with-verification', {
+      email,
+      password,
+      name,
+      phone
+    }, {
+      withCredentials: true
+    });
+  }
+
+  verifyRegistration(email, emailCode) {
+    return axios.post(API_URL + 'verify-registration', {
+      email,
+      email_code: emailCode,
+      // sms_code: smsCode
+    }, {
+      withCredentials: true
+    });
+  }
+
+  resendVerificationCodes(email, phone) {
+    return axios.post(API_URL + 'resend-verification', {
+      email,
+      phone
+    }, {
+      withCredentials: true
+    });
+  }
 }
 
 export default new AuthService();

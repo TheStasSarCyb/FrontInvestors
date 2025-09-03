@@ -2,7 +2,7 @@
   <div class="support">
     <h2>Поддержка</h2>
     <p>Перенаправляем вас к ассистенту в Telegram</p>
-    <a href="https://t.me/Daserhi" target="_blank" class="telegram-link">
+    <a href="https://t.me/" target="_blank" class="telegram-link">
       Открыть чат
     </a>
   </div>

@@ -71,14 +71,14 @@
           <h2><i class="fas fa-cog"></i> Действия</h2>
         </div>
         <div class="actions-grid">
-          <button class="action-btn top-up" @click="showTopUpModal">
+          <router-link to="/support" class="action-btn top-up">
             <i class="fas fa-plus-circle"></i>
             <span>Пополнить</span>
-          </button>
-          <button class="action-btn withdraw" @click="showWithdrawModal">
+          </router-link>
+          <router-link to="/support" class="action-btn withdraw" @click="showWithdrawModal">
             <i class="fas fa-minus-circle"></i>
             <span>Вывести</span>
-          </button>
+          </router-link>
           <button class="action-btn invest" @click="goToProjects">
             <i class="fas fa-chart-pie"></i>
             <span>Инвестировать</span>
@@ -91,8 +91,7 @@
       </div>
     </div>
     <!-- Модальные окна -->
-    <modal-top-up v-if="showTopUp" @close="showTopUp = false" />
-    <modal-withdraw v-if="showWithdraw" @close="showWithdraw = false" />
+    
     <!-- Модальное окно деталей инвестиции -->
     <div class="investment-modal-overlay" v-if="showInvestmentDetails" @click.self="closeInvestmentDetails">
       <div class="investment-modal">
@@ -154,13 +153,20 @@
 </template>
 
 <script>
-import ModalTopUp from './ModalTopUp.vue'
-import ModalWithdraw from './ModalWithdraw.vue'
+
 
 export default {
   components: {
-    ModalTopUp,
-    ModalWithdraw
+    
+  },
+  mounted() { // ✅ Правильно - mounted вместо onMounted
+    const servUserStr = localStorage.getItem("user");
+    if (servUserStr) {
+      const servUser = JSON.parse(servUserStr);
+      this.user.name = servUser.name;
+      this.user.email = servUser.email;
+      this.user.balance = servUser.balance;
+    }
   },
   data() {
     const now = new Date();
@@ -289,7 +295,15 @@ export default {
       return this.selectedInvestment.paymentsMade;
     }
   },
+  
   methods: {
+    usersDataImport(servUser){
+      console.log("HERE")
+      this.user.name = servUser.name
+      this.user.email = serverUser.email
+      this.user.balance = serverUser.balance
+    },
+
     formatDateForInput(date) {
       const year = date.getFullYear();
       const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -347,6 +361,8 @@ export default {
   }
 }
 </script>
+
+
 
 <style scoped>
 /* Все стили остаются без изменений */

@@ -107,7 +107,7 @@ router.beforeEach(async (to, from, next) => {
 
   // ---------- Проверка админки ----------
   if (requiresAdmin && !adminToken) {
-    return next({ path: '/admindashboard', query: { redirect: to.fullPath } })
+    return next({ path: '/adminlogin', query: { redirect: to.fullPath } })
   }
 
   if (adminGuestOnly && adminToken) {

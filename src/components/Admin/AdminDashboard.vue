@@ -91,13 +91,20 @@
                   <button @click="editProject(project)" class="btn-edit">
                     <i class="fas fa-edit"></i> Редактировать
                   </button>
-                  <button @click="deleteProject(project.id)" class="btn-delete">
-                    <i class="fas fa-trash"></i> Удалить
+                  <button v-if="project.is_active == 1" @click="deleteProject(project.id)" class="btn-delete">
+                    <i class="fas fa-trash"></i> В архив
+                  </button>
+                  <button v-else @click="activeProject(project.id)" class="btn-edit">
+                    <i class="fas fa-edit"></i> Из архива
                   </button>
                 </div>
               </div>
-              
+
               <div class="project-info">
+                <div class="info-row">
+                  <span class="label">ID проекта:</span>
+                  <span class="value">{{ project.id }}</span>
+                </div>
                 <div class="info-row">
                   <span class="label">Описание:</span>
                   <span class="value">{{ project.description }}</span>
@@ -108,7 +115,7 @@
                 </div>
                 <div class="info-row">
                   <span class="label">Доходность:</span>
-                  <span class="value">{{ project.return_rate }}%</span>
+                  <span class="value">{{ project.returnRate }}%</span>
                 </div>
                 <div class="info-row">
                   <span class="label">Срок:</span>
@@ -116,9 +123,19 @@
                 </div>
                 <div class="info-row">
                   <span class="label">Мин. инвестиция:</span>
-                  <span class="value">${{ project.min_investment }}</span>
+                  <span class="value">${{ project.minInvestment }}</span>
                 </div>
-              </div>  
+                <div class="info-row">
+                  <span class="label">Дата старта:</span>
+                  <span class="value">{{ formatDate(project.created_at) }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">Статус:</span>
+                  <span class="value" :class="{ 'active': project.is_active == 1, 'inactive': project.is_active == 0 }">
+                    {{ project.is_active == 1 ? 'Активен' : 'Не активен' }}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -147,15 +164,70 @@
                 <div class="info-row">
                   <span class="label">Баланс:</span>
                   <div class="balance-edit">
-                    <input
-                      v-model="user.balance"
-                      type="number"
-                      class="form-input balance-input"
-                      @blur="updateUserBalance(user)"
-                      @keyup.enter="updateUserBalance(user)"
-                    />
+                    <span>{{ user.balance }} </span>
                     <span>USD</span>
                   </div>
+                </div>
+                <div class="user-actions">
+                  <button @click="openTransactionModal(user, 'deposit')" class="btn-edit">
+                    <i class="fas fa-plus"></i> Пополнить
+                  </button>
+                  <button @click="openTransactionModal(user, 'withdraw')" class="btn-delete">
+                    <i class="fas fa-minus"></i> Вывести
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Вкладка Инвесторы в проектах -->
+        <div v-else-if="activeTab === 'investors'" class="investors-tab">
+          <div v-if="investorsList.length === 0" class="empty-state">
+            <i class="fas fa-users-cog"></i>
+            <p>Нет инвестиций пользователей в проекты</p>
+          </div>
+          <div v-else class="investors-list">
+            <div v-for="inv in investorsList" :key="inv.id" class="investor-item">
+              <div class="investor-header">
+                <h3>{{ inv.username }}</h3>
+                <button @click="deleteInvestor(inv.id)" class="btn-delete">
+                  <i class="fas fa-trash"></i> Удалить
+                </button>
+              </div>
+
+              <div class="investor-info">
+                <div class="info-row">
+                  <span class="label">ID инвестиции:</span>
+                  <span class="value">{{ inv.id }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">Проект:</span>
+                  <span class="value">{{ inv.project_name }} (ID: {{ inv.project_id }})</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">Email:</span>
+                  <span class="value">{{ inv.email }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">Сумма инвестиции:</span>
+                  <span class="value">${{ inv.investment.toLocaleString() }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">Ежемесячный доход:</span>
+                  <span class="value">${{ inv.monthlyReturn.toLocaleString(undefined, { minimumFractionDigits: 2 }) }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">Платежей сделано:</span>
+                  <span class="value">{{ inv.paymentsMade }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">Дата начала:</span>
+                  <span class="value">{{ formatDate(inv.created_at) }}</span>
+                </div>
+                <div v-if="inv.last_payment" class="info-row">
+                  <span class="label">Последний платёж:</span>
+                  <span class="value">{{ formatDate(inv.last_payment) }}</span>
                 </div>
               </div>
             </div>
@@ -163,52 +235,71 @@
         </div>
 
         <!-- Вкладка История транзакций -->
+        <!-- Вкладка История транзакций -->
         <div v-else-if="activeTab === 'transactions'" class="transactions-tab">
-          <div v-if="transactionsList.length === 0" class="empty-state">
-            <i class="fas fa-exchange-alt"></i>
-            <p>Нет транзакций</p>
+          <!-- Поле поиска по email -->
+          <div class="search-filter">
+            <div class="form-group">
+              <label>Поиск по email</label>
+              <input 
+                v-model="transactionSearchEmail" 
+                type="text" 
+                class="form-input" 
+                placeholder="Введите email пользователя"
+              >
+            </div>
           </div>
+
+          <!-- Сообщение, если нет совпадений -->
+          <div v-if="filteredTransactions.length === 0" class="empty-state">
+            <i class="fas fa-exchange-alt"></i>
+            <p>Нет транзакций по данному email</p>
+          </div>
+
+          <!-- Отображаем отфильтрованные транзакции -->
           <div v-else class="transactions-list">
-            <div v-for="tx in transactionsList" :key="tx.id" class="transaction-item">
+            <div v-for="tx in filteredTransactions" :key="tx.id" class="transaction-item">
               <div class="transaction-header">
-                <h3>{{ tx.type === 'deposit' ? 'Пополнение' : 'Вывод' }}</h3>
-                <span :class="['status', tx.type]">
-                  {{ tx.type === 'deposit' ? 'Пополнение' : 'Вывод' }}
-                </span>
+                <h3>
+                  {{ 
+                    tx.type === 'deposit' ? 'Пополнение' :
+                    tx.type === 'withdraw' ? 'Вывод' :
+                    tx.type === 'buyProject' ? 'Инвестиция в проект' :
+                    tx.type === 'fromProject' ? 'Проценты с проекта' :
+                    'Неизвестно'
+                  }}
+                </h3>
               </div>
-              
+
               <div class="transaction-info">
                 <div class="info-row">
-                  <span class="label">Пользователь:</span>
-                  <span class="value">{{ tx.user.name }}</span>
-                </div>
-                <div class="info-row">
                   <span class="label">Email:</span>
-                  <span class="value">{{ tx.user.email }}</span>
+                  <span class="value">{{ tx.email }}</span>
                 </div>
-                <div class="info-row">
+                <div class="info-row" v-if="tx.phone">
                   <span class="label">Телефон:</span>
-                  <span class="value">{{ tx.user.phone || '—' }}</span>
+                  <span class="value">{{ tx.phone }}</span>
                 </div>
                 <div class="info-row">
                   <span class="label">Сумма:</span>
                   <span class="value">${{ tx.amount.toLocaleString() }}</span>
                 </div>
                 <div class="info-row">
-                  <div class="label">Дата:</div>
+                  <span class="label">Дата:</span>
                   <span class="value">{{ formatDate(tx.created_at) }}</span>
                 </div>
-                <div class="info-row">
-                  <span class="label">Статус:</span>
-                  <span :class="['status', tx.status]">{{ getStatusText(tx.status) }}</span>
+                
+                <!-- Отображаем ID проекта, только если он есть и не равен -1 -->
+                <div class="info-row" v-if="tx.project_id && tx.project_id !== -1">
+                  <span class="label">ID проекта:</span>
+                  <span class="value">{{ tx.project_id }}</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-
+    </div>  
     <!-- Модальные окна -->
     <!-- Модальное окно для добавления/редактирования новости -->
     <div v-if="showNewsModal" class="modal-overlay" @click="closeNewsModal">
@@ -265,7 +356,7 @@
             </div>
             <div class="form-group">
               <label>Доходность (%)</label>
-              <input v-model="projectForm.return_rate" type="number" class="form-input" placeholder="15.5">
+              <input v-model="projectForm.returnRate" type="number" class="form-input" placeholder="15.5">
             </div>
           </div>
           <div class="form-row">
@@ -275,8 +366,12 @@
             </div>
             <div class="form-group">
               <label>Мин. инвестиция ($)</label>
-              <input v-model="projectForm.min_investment" type="number" class="form-input" placeholder="1000">
+              <input v-model="projectForm.minInvestment" type="number" class="form-input" placeholder="1000">
             </div>
+          </div>
+          <div class="form-group">
+            <label>Дата начала проекта (01-01-2025)</label>
+            <input v-model="projectForm.created_at" type="text" class="form-input">
           </div>
           <div class="form-group">
             <label>Изображение</label>
@@ -321,6 +416,31 @@
         </div>
       </div>
     </div>
+
+    <!-- Модалка для создания транзакции -->
+    <div v-if="showTransactionModal" class="modal-overlay" @click="closeTransactionModal">
+      <div class="modal-content" @click.stop>
+        <div class="modal-header">
+          <h2>{{ transactionForm.type === 'deposit' ? 'Пополнение' : 'Вывод' }}</h2>
+          <button @click="closeTransactionModal" class="close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Пользователь</label>
+            <input v-model="transactionForm.user_name" class="form-input" disabled>
+          </div>
+          <div class="form-group">
+            <label>Сумма (USD)</label>
+            <input v-model.number="transactionForm.amount" type="number" class="form-input" placeholder="Введите сумму">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button @click="closeTransactionModal" class="btn-secondary">Отмена</button>
+          <button @click="saveTransaction" class="btn-primary">Создать</button>
+        </div>
+      </div>
+    </div>
+
   </div>
 </template>
 
@@ -330,6 +450,11 @@ import adminService from '../../services/adminService';
 export default {
   data() {
     return {
+      tabs: [
+      { name: 'investors', title: 'Инвесторы в проектах', icon: 'fas fa-users-cog' }
+      ],
+      transactionSearchEmail: '',
+      investorsList: [],
       id: '',
       typ: '',
       activeTab: 'news',
@@ -337,7 +462,8 @@ export default {
         { name: 'news', title: 'Новости', icon: 'fas fa-newspaper' },
         { name: 'projects', title: 'Проекты', icon: 'fas fa-chart-line' },
         { name: 'users', title: 'Пользователи', icon: 'fas fa-users' },
-        { name: 'transactions', title: 'История транзакций', icon: 'fas fa-exchange-alt' }
+        { name: 'transactions', title: 'История транзакций', icon: 'fas fa-exchange-alt' },
+        { name: 'investors', title: 'Инвесторы в проектах', icon: 'fas fa-users-cog' }
       ],
       newsList: [],
       projectsList: [],
@@ -361,7 +487,8 @@ export default {
         return_rate: '',
         duration: '',
         min_investment: '',
-        image_url: ''
+        image_url: '',
+        created_at: '',
       },
       confirmCode: '',
       confirmCodeError: '',
@@ -369,7 +496,14 @@ export default {
       resendCountdown: 30,
       confirmActionData: null,
       loading: true,
-      error: null
+      error: null,
+      showTransactionModal: false,
+      transactionForm: {
+      user_id: '',
+      user_name: '',
+      type: 'deposit',
+      amount: 0,
+    },
     }
   },
   computed: {
@@ -379,6 +513,15 @@ export default {
     confirmCodeValid() {
       const codeRegex = /^\d{6}$/;
       return codeRegex.test(this.confirmCode);
+    },
+    filteredTransactions() {
+      if (!this.transactionSearchEmail.trim()) {
+        return this.transactionsList;
+      }
+      const search = this.transactionSearchEmail.toLowerCase().trim();
+      return this.transactionsList.filter(tx => 
+        tx.email?.toLowerCase().includes(search)
+      );
     }
   },
   async created() {
@@ -400,7 +543,8 @@ export default {
           adminService.getNews(),
           adminService.getProjects(),
           adminService.getUsers(),
-          adminService.getTransactions()
+          adminService.getTransactions(),
+          adminService.getProjectsUsers()
         ]);
 
         const [newsRes, projectsRes, usersRes, txRes] = results;
@@ -412,6 +556,11 @@ export default {
         this.usersList = this.handleResponse(usersRes);
         this.transactionsList = this.handleResponse(txRes);
 
+        const investorsRes = results[4]; // 5-й результат
+        this.investorsList = this.handleResponse(investorsRes);
+
+        console.log(investorsRes)
+
       } catch (error) {
         console.error('Ошибка загрузки:', error);
         this.error = 'Не удалось загрузить данные.';
@@ -419,7 +568,38 @@ export default {
         this.loading = false;
       }
     },
+    async deleteInvestor(investorId) {
+      if (!confirm('Вы уверены, что хотите удалить эту инвестицию? Деньги будут возвращены пользователю.')) {
+        return;
+      }
 
+      this.id = String(investorId);
+      this.typ = 'deleteInvestor';
+      await this.openConfirmModal();
+    },
+    openTransactionModal(user, type) {
+      this.transactionForm = {
+      user_id: user.id,
+      user_name: user.name,
+      type,
+      amount: 0,
+      }
+      this.showTransactionModal = true
+    },
+    closeTransactionModal() {
+      this.showTransactionModal = false
+    },
+    async saveTransaction() {
+      if (this.transactionForm.amount <= 0) return
+      this.id = String(this.transactionForm.user_id)
+      this.typ = 'createTransaction'
+      this.money = {
+        type: String(this.transactionForm.type),
+        amount: this.transactionForm.amount
+      }
+      this.showTransactionModal = false
+      await this.openConfirmModal()
+    },
     handleResponse(result) {
       if (result.status === 'fulfilled' && Array.isArray(result.value?.data)) {
         return result.value.data;
@@ -497,6 +677,8 @@ export default {
     editProject(project) {
       this.editingProject = project;
       this.projectForm = { ...project };
+      this.id = String(project.id);
+      this.typ = 'updateProject'
       this.showProjectModal = true;
     },
     async saveProject() {
@@ -504,19 +686,24 @@ export default {
         action: this.editingProject ? 'updateProject' : 'createProject',
         data: { ...this.projectForm }
       };
-      const response = await adminService.createProject({...this.projectForm})
-      let res;
-      console.log('Полученные данные:', response.data.id);
-      res = response.data.id;
-      this.id = String(res)
-      this.typ = 'saveProject'
+      if (this.typ != 'updateProject'){
+        const response = await adminService.createProject({...this.projectForm})
+        let res;
+        console.log('Полученные данные:', response.data.id);
+        res = response.data.id;
+        this.id = String(res)
+        this.typ = 'saveProject'
+      }
       await this.openConfirmModal();
     },
     async deleteProject(projectId) {
-      this.confirmActionData = {
-        action: 'deleteProject',
-        data: { id: projectId }
-      };
+      this.id = String(projectId)
+      this.typ = 'deleteProject'
+      await this.openConfirmModal();
+    },
+    async activeProject(projectId){
+      this.id = String(projectId)
+      this.typ = 'activeProject'
       await this.openConfirmModal();
     },
     
@@ -587,13 +774,22 @@ export default {
       }
     },
     async confirmAction() {
+      
       if (!this.confirmCodeValid) return;
-
+      
       const res = await adminService.confirmAction(this.id, this.typ, this.confirmCode);
       console.log(res.status)
       if (res.status != '200'){
         this.confirmCodeError = 'Неверный код'
         return
+      }
+      if (this.typ === 'deleteInvestor') {
+        await adminService.deleteProjectsUser(this.id);
+      }
+
+      console.log(this.typ)
+      if (this.typ == 'createTransaction') {
+        await adminService.createTransaction(this.id, this.money.type, this.money.amount)
       }
 
       if (this.typ == 'updateNews'){
@@ -602,6 +798,18 @@ export default {
 
       if (this.typ == 'updateUserBalance'){
         await adminService.updateUserBalance(this.id, this.money)
+      }
+
+      if (this.typ == 'deleteProject'){
+        await adminService.deleteProject(this.id)
+      }
+
+      if (this.typ == 'updateProject'){
+        await adminService.updateProject(this.id, {...this.projectForm})
+      }
+
+      if (this.typ == 'deleteNews'){
+        await adminService.deleteNews(this.id)
       }
 
       // try {

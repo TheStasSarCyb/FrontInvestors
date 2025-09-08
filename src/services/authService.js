@@ -54,10 +54,9 @@ class AuthService {
     });
   }
 
-  resendVerificationCodes(email, phone) {
+  resendVerificationCodes(email) {
     return axios.post(API_URL + 'resend-verification', {
       email,
-      phone
     }, {
       withCredentials: true
     });

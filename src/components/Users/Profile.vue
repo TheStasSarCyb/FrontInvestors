@@ -48,14 +48,14 @@
             @click="openInvestmentDetails(investment)"
           >
             <div class="investment-header">
-              <h3>{{ investment.projectName }}</h3>
+              <h3>{{ investment.name }}</h3>
               <span class="investment-amount">${{ investment.amount.toLocaleString() }}</span>
             </div>
             <div class="investment-progress">
               <div class="progress-bar" :style="{ width: investment.progress + '%' }"></div>
             </div>
             <div class="investment-meta">
-              <span><i class="fas fa-percentage"></i> {{ investment.return }}% возврат</span>
+              <span><i class="fas fa-percentage"></i> {{ investment.return_rate }}% возврат</span>
               <span><i class="fas fa-clock"></i> {{ investment.duration }} мес.</span>
             </div>
           </div>
@@ -83,7 +83,7 @@
             <i class="fas fa-chart-pie"></i>
             <span>Инвестировать</span>
           </button>
-          <button class="action-btn history">
+          <button class="action-btn history" @click="showHistory = true">
             <i class="fas fa-history"></i>
             <span>История</span>
           </button>
@@ -129,7 +129,7 @@
               class="timeline-item"
               :class="{ 'past': payment.paid, 'current': index === currentPaymentIndex, 'future': !payment.paid && index > currentPaymentIndex }"
             >
-              <div class="timeline-date">{{ formatDate(payment.date) }}</div>
+              <div class="timeline-date">{{ formatDateToRussian(payment.date) }}</div>
               <div class="timeline-amount">${{ payment.amount.toLocaleString() }}</div>
               <div class="timeline-status">
                 <span v-if="payment.paid" class="status-paid"><i class="fas fa-check-circle"></i> Получено</span>
@@ -150,153 +150,249 @@
       </div>
     </div>
   </div>
+  <!-- Модальное окно истории транзакций -->
+  <TransactionHistoryModal
+    v-if="showHistory"
+    :userId="user.id"
+    @close="showHistory = false"
+  />
 </template>
 
 <script>
-
+import user from '../../services/user';
+import TransactionHistoryModal from '../../components/Users/TransactionHistoryModal';
 
 export default {
   components: {
-    
+    TransactionHistoryModal
   },
-  mounted() { // ✅ Правильно - mounted вместо onMounted
+  async mounted() { // ✅ Правильно - mounted вместо onMounted
     const servUserStr = localStorage.getItem("user");
     if (servUserStr) {
       const servUser = JSON.parse(servUserStr);
       this.user.name = servUser.name;
       this.user.email = servUser.email;
       this.user.balance = servUser.balance;
+      this.user.id = servUser.id
     }
+    await this.loadData();
   },
   data() {
     const now = new Date();
     
     return {
+      showHistory: false,
       showTopUp: false,
       showWithdraw: false,
       showInvestmentDetails: false,
       selectedInvestment: null,
       user: {
-        name: 'Иван Иванов',
-        email: 'ivan@example.com',
-        balance: 5000
+        id: 0,
+        name: '',
+        email: '',
+        balance: 0
       },
       investments: [
-        { 
-          id: 1, 
-          projectName: 'Эко-энергетика', 
-          amount: 1000,
-          return: 15.5,
-          duration: 12,
-          progress: 75,
-          description: 'Проект по установке солнечных панелей в жилых районах города. Цель - снизить потребление традиционной энергии на 30% в течение 3 лет. Проект уже реализован в 5 районах, охватывая более 10 000 домохозяйств.',
-          startDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() - 3, 1)),
-          endDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() + 9, 1)),
-          paymentInterval: 30,
-          totalPayments: 12,
-          paymentsMade: 3
-        },
-        { 
-          id: 2, 
-          projectName: 'Технологический стартап', 
-          amount: 2000,
-          return: 22.0,
-          duration: 18,
-          progress: 45,
-          description: 'Разработка инновационной платформы для удаленной работы с использованием технологий AI. Проект находится на стадии тестирования, первые результаты уже показывают рост производительности на 40% у тестовых компаний.',
-          startDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() - 2, 1)),
-          endDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() + 16, 1)),
-          paymentInterval: 30,
-          totalPayments: 18,
-          paymentsMade: 2
-        },
-        { 
-          id: 3, 
-          projectName: 'Недвижимость', 
-          amount: 1500,
-          return: 12.5,
-          duration: 24,
-          progress: 90,
-          description: 'Строительство жилого комплекса бизнес-класса в центре города. Проект включает 150 квартир, коммерческие помещения и парковку на 200 машин. На текущий момент завершено 90% строительства.',
-          startDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() - 22, 1)),
-          endDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() + 2, 1)),
-          paymentInterval: 30,
-          totalPayments: 24,
-          paymentsMade: 22
-        }
+        // { 
+        //   id: 1, 
+        //   projectName: 'Эко-энергетика', 
+        //   amount: 1000,
+        //   return: 15.5,
+        //   duration: 12,
+        //   progress: 75,
+        //   description: 'Проект по установке солнечных панелей в жилых районах города. Цель - снизить потребление традиционной энергии на 30% в течение 3 лет. Проект уже реализован в 5 районах, охватывая более 10 000 домохозяйств.',
+        //   startDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() - 3, 1)),
+        //   endDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() + 9, 1)),
+        //   paymentInterval: 30,
+        //   totalPayments: 12,
+        //   paymentsMade: 3
+        // },
+        // { 
+        //   id: 2, 
+        //   projectName: 'Технологический стартап', 
+        //   amount: 2000,
+        //   return: 22.0,
+        //   duration: 18,
+        //   progress: 45,
+        //   description: 'Разработка инновационной платформы для удаленной работы с использованием технологий AI. Проект находится на стадии тестирования, первые результаты уже показывают рост производительности на 40% у тестовых компаний.',
+        //   startDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() - 2, 1)),
+        //   endDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() + 16, 1)),
+        //   paymentInterval: 30,
+        //   totalPayments: 18,
+        //   paymentsMade: 2
+        // },
+        // { 
+        //   id: 3, 
+        //   projectName: 'Недвижимость', 
+        //   amount: 1500,
+        //   return: 12.5,
+        //   duration: 24,
+        //   progress: 90,
+        //   description: 'Строительство жилого комплекса бизнес-класса в центре города. Проект включает 150 квартир, коммерческие помещения и парковку на 200 машин. На текущий момент завершено 90% строительства.',
+        //   startDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() - 22, 1)),
+        //   endDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() + 2, 1)),
+        //   paymentInterval: 30,
+        //   totalPayments: 24,
+        //   paymentsMade: 22
+        // }
       ]
     }
   },
   computed: {
     timeLeft() {
-      if (!this.selectedInvestment) return '';
-      
-      const endDate = this.parseDate(this.selectedInvestment.endDate);
-      const now = new Date();
-      
-      if (now > endDate) {
-        return 'Проект завершен';
+      if (!this.selectedInvestment || !this.selectedInvestment.date_end) {
+        return '';
       }
-      
-      // Упрощенный расчет времени
-      const months = this.selectedInvestment.duration - this.selectedInvestment.paymentsMade;
-      return `${months} мес.`;
-    },
+
+        const endDate = this.parseDate(this.selectedInvestment.date_end);
+        const now = new Date();
+
+        // Если проект уже завершён
+        if (now >= endDate) {
+          return 'Проект завершён';
+        }
+
+        // Разница в днях
+        const oneDay = 24 * 60 * 60 * 1000; // миллисекунды в одном дне
+        const diffInDays = Math.ceil((endDate - now) / oneDay);
+
+        // Если меньше месяца — показываем дни
+        if (diffInDays < 30) {
+          return `${diffInDays} дн.`;
+        }
+
+        // Иначе — считаем месяцы и остаток дней
+        let yearsDiff = endDate.getFullYear() - now.getFullYear();
+        let monthsDiff = endDate.getMonth() - now.getMonth();
+        let daysDiff = endDate.getDate() - now.getDate();
+
+        // Общее количество месяцев с учётом лет
+        let totalMonths = yearsDiff * 12 + monthsDiff;
+
+        // Если дней отрицательные — занимаем один месяц
+        if (daysDiff < 0) {
+          totalMonths--;
+          // Приблизительное количество дней в предыдущем месяце
+          const prevMonth = new Date(endDate.getFullYear(), endDate.getMonth() - 1, 0).getDate();
+          daysDiff += prevMonth;
+        }
+
+        // Форматируем результат
+        if (totalMonths === 0) {
+          return `${daysDiff} дн.`;
+        } else if (daysDiff === 0) {
+          return `${totalMonths} мес.`;
+        } else {
+          return `${totalMonths} мес. ${daysDiff} дн.`;
+        }
+      },
     
     nextPaymentAmount() {
       if (!this.selectedInvestment) return 0;
-      
-      // Рассчитываем сумму следующей выплаты (ежемесячный доход)
-      const monthlyReturn = (this.selectedInvestment.amount * (this.selectedInvestment.return / 100)) / 12;
-      return Math.round(monthlyReturn * 100) / 100;
+
+      const schedule = this.paymentSchedule;
+      const nextPayment = schedule.find(p => p.date >= new Date());
+
+      if (!nextPayment) return 0;
+
+      return nextPayment.amount; // уже включает +инвестицию, если это последняя
+    },
+    
+    
+    paymentSchedule() {
+      if (!this.selectedInvestment) return [];
+
+      const investmentDate = this.parseDate(this.selectedInvestment.investment_date);
+      const endDate = this.parseDate(this.selectedInvestment.date_end);
+      const returnRate = this.selectedInvestment.return_rate || 0;
+      const investmentAmount = this.selectedInvestment.amount;
+
+      if (!investmentDate || !endDate) return [];
+
+      // Ежемесячный доход (проценты)
+      const monthlyReturn = (investmentAmount * (returnRate / 100)) / 12;
+      const regularPayment = Math.round(monthlyReturn * 100) / 100;
+
+      const schedule = [];
+      const oneDay = 24 * 60 * 60 * 1000; // миллисекунды
+      const intervalMs = 30 * oneDay;     // 30 дней в миллисекундах
+
+      let currentDate = new Date(investmentDate);
+      let index = 0;
+
+      // Первая выплата — через 30 дней после инвестиции
+      currentDate.setTime(currentDate.getTime() + intervalMs);
+
+      while (currentDate <= endDate && index < 100) {
+        const isPast = currentDate < new Date();
+
+        // Проверяем, будет ли следующая выплата после окончания проекта
+        const nextDate = new Date(currentDate);
+        nextDate.setTime(nextDate.getTime() + intervalMs);
+        const isLast = nextDate > endDate;
+
+        let amount = regularPayment;
+        if (isLast) {
+          amount = regularPayment + investmentAmount; // +возврат капитала
+        }
+
+        schedule.push({
+          date: new Date(currentDate),
+          amount: Math.round(amount * 100) / 100,
+          paid: isPast,
+          type: isLast ? 'final' : 'regular'
+        });
+
+        // Переход к следующей дате
+        currentDate.setTime(currentDate.getTime() + intervalMs);
+        index++;
+      }
+
+      return schedule;
     },
     
     nextPaymentDate() {
       if (!this.selectedInvestment) return '';
-      
-      const startDate = this.parseDate(this.selectedInvestment.startDate);
-      const nextPaymentMonth = startDate.getMonth() + this.selectedInvestment.paymentsMade + 1;
-      const nextPaymentYear = startDate.getFullYear() + Math.floor(nextPaymentMonth / 12);
-      const month = nextPaymentMonth % 12;
-      
-      const nextDate = new Date(nextPaymentYear, month, 1);
-      return this.formatDateToRussian(nextDate);
-    },
-    
-    paymentSchedule() {
-      if (!this.selectedInvestment) return [];
-      
-      const schedule = [];
-      const startDate = this.parseDate(this.selectedInvestment.startDate);
-      const totalPayments = this.selectedInvestment.totalPayments;
-      const paymentsMade = this.selectedInvestment.paymentsMade;
-      
-      // Рассчитываем сумму одной выплаты
-      const paymentAmount = this.selectedInvestment.amount * (1 + this.selectedInvestment.return / 100) / totalPayments;
-      
-      for (let i = 0; i < totalPayments; i++) {
-        const paymentMonth = startDate.getMonth() + i;
-        const paymentYear = startDate.getFullYear() + Math.floor(paymentMonth / 12);
-        const month = paymentMonth % 12;
-        
-        const paymentDate = new Date(paymentYear, month, 1);
-        schedule.push({
-          date: paymentDate,
-          amount: Math.round(paymentAmount * 100) / 100,
-          paid: i < paymentsMade
-        });
+
+      const schedule = this.paymentSchedule;
+
+      // Находим первую выплату, которая ещё в будущем
+      const nextPayment = schedule.find(payment => payment.date >= new Date());
+
+      if (!nextPayment) {
+        return 'Выплаты завершены';
       }
-      
-      return schedule;
-    },
-    
+
+      return this.formatDateToRussian(nextPayment.date);
+      },
     currentPaymentIndex() {
       if (!this.selectedInvestment) return -1;
-      return this.selectedInvestment.paymentsMade;
+
+      const schedule = this.paymentSchedule;
+      const now = new Date();
+
+      // Находим индекс первой выплаты в будущем
+      for (let i = 0; i < schedule.length; i++) {
+        if (schedule[i].date >= now) {
+          return i;
+        }
+      }
+
+      // Если все выплаты уже прошли
+      return schedule.length; // или -1, если не нужно подсвечивать
     }
+
   },
-  
   methods: {
+    async loadData(){
+      const response = await user.getUsersProjects(this.user.id);
+      for (let proj in response.data){
+        console.log(response.data[proj]);
+        this.investments.push(response.data[proj])
+      }
+      console.log(response.data);
+      console.log(this.investments);
+    },
     usersDataImport(servUser){
       console.log("HERE")
       this.user.name = servUser.name
@@ -311,8 +407,9 @@ export default {
     },
     
     parseDate(dateString) {
-      const [year, month] = dateString.split('-');
-      return new Date(parseInt(year), parseInt(month) - 1, 1);
+      if (!dateString) return null;
+      const [day, month, year] = dateString.split('-');
+      return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
     },
     
     formatDate(date) {
@@ -356,7 +453,7 @@ export default {
     },
     goToProject(projectId) {
       this.closeInvestmentDetails()
-      this.$router.push(`/projects/${projectId}`)
+      this.$router.push(`/projects`)
     }
   }
 }

@@ -46,7 +46,7 @@
             </div>
             <div class="stat-divider"></div>
             <div class="stat-item">
-              <div class="stat-value">{{ project.startDate }}</div>
+              <div class="stat-value">{{ project.created_at }}</div>
               <div class="stat-label">Старт</div>
             </div>
           </div>
@@ -78,7 +78,7 @@
                 <div class="stat-label">Минимальная сумма</div>
               </div>
               <div class="stat-card">
-                <div class="stat-value">{{ selectedProject.startDate }}</div>
+                <div class="stat-value">{{ selectedProject.created_at }}</div>
                 <div class="stat-label">Дата старта</div>
               </div>
               <!-- <div class="stat-card">
@@ -96,7 +96,7 @@
                 </div>
                 <div class="detail-item">
                   <h4><i class="fas fa-chart-line"></i> Ожидаемая доходность</h4>
-                  <p>{{ selectedProject.returnRate }}% годовых ({{ Math.round(selectedProject.returnRate / 12) }}% ежемесячно)</p>
+                  <p>{{ selectedProject.returnRate }}% годовых ({{Math.round((selectedProject.returnRate / 12) * 100) / 100 }}% ежемесячно)</p>
                 </div>
                 <!-- <div class="detail-item">
                   <h4><i class="fas fa-shield-alt"></i> Гарантии</h4>
@@ -140,11 +140,15 @@
             
             <button 
               class="invest-btn" 
-              :disabled="investmentAmount < selectedProject.minInvestment || investmentAmount > userBalance"
+              :disabled="investmentAmount < selectedProject.minInvestment || investmentAmount > userBalance || isInvesting"
               @click="invest"
+              v-if="user_id!=-1"
             >
-              <i class="fas fa-paper-plane"></i> Инвестировать ${{ investmentAmount.toLocaleString() }}
+              <i class="fas fa-paper-plane"></i> {{ isInvesting ? 'Инвестирование...' : `Инвестировать $${investmentAmount.toLocaleString()}` }}
             </button>
+            <router-link v-else to="/registration" class="invest-btn">
+              <i class="fas fa-paper-plane"></i> Инвестировать ${{ investmentAmount.toLocaleString() }}
+            </router-link>
           </div>
         </div>
       </div>
@@ -154,6 +158,8 @@
 
 <script>
 import adminService from '../../services/adminService';
+import user from '../../services/user';
+import authService from '../../services/authService'
 
 export default {
   data() {
@@ -162,7 +168,9 @@ export default {
       showProjectDetails: false,
       selectedProject: null,
       investmentAmount: 1000,
-      userBalance: 5000,
+      userBalance: -1,
+      isInvesting: false,
+      user_id: -1,
       projectsList: [
         // { 
         //   id: 1, 
@@ -253,6 +261,22 @@ export default {
   async created() {
     await this.loadData();
   },
+  mounted() {
+  // Оборачиваем асинхронную логику в IIFE
+  (async () => {
+    try {
+      const response = await authService.getCurrentUser();
+      const servUserStr = response.data;
+      if (servUserStr) {
+        this.userBalance = servUserStr.balance;
+        this.user_id = servUserStr.id;
+      }
+      console.log(servUserStr, this.user_id);
+    } catch (error) {
+      console.error("Ошибка при загрузке данных пользователя:", error);
+    }
+  })();
+},
   computed: {
     
     filteredProjects() {
@@ -279,7 +303,7 @@ export default {
   },
   methods: {
     async loadData(){
-      const response = await adminService.getProjects();
+      const response = await user.getProjects();
       for (let proj in response.data){
         console.log(response.data[proj]);
         this.projectsList.push(response.data[proj])
@@ -312,7 +336,11 @@ export default {
     calculateReturns() {
       // Расчет происходит автоматически через computed properties
     },
-    invest() {
+    async invest() {
+      // Если уже идёт процесс — выходим
+      if (this.isInvesting) return;
+
+      // Проверка суммы
       if (this.investmentAmount < this.selectedProject.minInvestment) {
         alert(`Минимальная сумма инвестиции: $${this.selectedProject.minInvestment}`);
         return;
@@ -321,19 +349,41 @@ export default {
         alert('Недостаточно средств на балансе');
         return;
       }
-      // Здесь будет запрос к API
-      console.log('Инвестиция:', {
-        projectId: this.selectedProject.id,
-        amount: this.investmentAmount,
-        expectedReturn: this.totalReturn
-      });
-      // Обновляем баланс пользователя
-      this.userBalance -= this.investmentAmount;
-      // Показываем сообщение об успехе
-      alert(`Инвестиция в размере $${this.investmentAmount.toLocaleString()} успешно оформлена!
-Ожидаемый доход: $${this.totalReturn.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
-      // Закрываем модальное окно
-      this.closeProjectDetails();
+
+      // Устанавливаем состояние "в процессе"
+      this.isInvesting = true;
+
+      try {
+        console.log('Инвестиция:', {
+          projectId: this.selectedProject.id,
+          amount: this.investmentAmount,
+          user_id: this.user_id
+        });
+
+        // Вызываем API
+        await user.userNewProject(this.user_id, this.selectedProject.id, this.investmentAmount);
+
+        // Обновляем баланс
+        const response = await authService.getCurrentUser();
+        const servUserStr = response.data;
+        if (servUserStr) {
+          this.userBalance = servUserStr.balance;
+          this.user_id = servUserStr.id;
+        }
+
+        // Можно показать уведомление
+        alert(`Инвестиция в размере $${this.investmentAmount.toLocaleString()} успешно оформлена!`);
+
+        // Закрываем модальное окно
+        this.closeProjectDetails();
+
+      } catch (error) {
+        console.error('Ошибка при инвестировании:', error);
+        alert('Произошла ошибка при оформлении инвестиции. Попробуйте ещё раз.');
+      } finally {
+        // Всегда сбрасываем состояние
+        this.isInvesting = false;
+      }
     }
   }
 }

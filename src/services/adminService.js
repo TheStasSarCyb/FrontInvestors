@@ -4,6 +4,12 @@ import axios from 'axios';
 const API_URL = 'https://api.aiwa-capital.com' + '/api/admin/';
 
 class AdminService {
+  getProjectsUsers() {
+    return axios.get(API_URL + 'projectsusers', { withCredentials: true });
+  }
+  deleteProjectsUser(id) {
+    return axios.delete(API_URL + `projectsusers/${id}`, { withCredentials: true });
+  }
   // ===== Аутентификация администратора =====
   sendVerificationCode(email, password) {
     return axios.post(API_URL + 'auth/send-code', { email, password }, {
@@ -38,6 +44,10 @@ class AdminService {
     return axios.put(API_URL + `news/${id}`, newsData, { withCredentials: true });
   }
 
+  createTransaction(userId, type, amount) {
+    return axios.post(API_URL+`admin/transactions`, {userId, type, amount }, {withCredentials: true})
+  }
+
   deleteNews(id) {
     return axios.delete(API_URL + `news/${id}`, { withCredentials: true });
   }
@@ -59,6 +69,10 @@ class AdminService {
 
   updateProject(id, projectData) {
     return axios.put(API_URL + `projects/${id}`, projectData, { withCredentials: true });
+  }
+
+  activeProject(id){
+    return axios.put(API_URL + `projects/${id}`, { withCredentials: true });
   }
 
   deleteProject(id) {

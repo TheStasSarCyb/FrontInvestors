@@ -63,6 +63,18 @@
             <div v-if="errors.password" class="error-message">{{ errors.password }}</div>
           </div>
 
+          <!-- Реферальный код (опционально) -->
+          <div class="input-group">
+            <input 
+              type="text" 
+              placeholder="Код приглашения (необязательно)" 
+              v-model="referralCode"
+              @input="validateReferralCode"
+              :class="{ 'input-error': errors.referralCode }"
+            >
+            <div v-if="errors.referralCode" class="error-message">{{ errors.referralCode }}</div>
+          </div>
+
           <button class="button-submit" type="submit" :disabled="isFormInvalid">
             <span v-if="load !== 1">Зарегистрироваться</span>
             <span v-else class="loading-container">
@@ -100,18 +112,6 @@
             >
             <div v-if="errors.emailCode" class="error-message">{{ errors.emailCode }}</div>
           </div>
-
-          <!-- Код из SMS
-          <div class="input-group">
-            <input 
-              type="text" 
-              placeholder="Код из SMS" 
-              v-model="smsCode"
-              @input="validateSmsCode"
-              :class="{ 'input-error': errors.smsCode }"
-            >
-            <div v-if="errors.smsCode" class="error-message">{{ errors.smsCode }}</div>
-          </div> -->
 
           <!-- Таймер повторной отправки -->
           <div v-if="resendTimer > 0" class="timer-info">
@@ -156,15 +156,15 @@ export default {
       email: '',
       phone: '',
       password: '',
+      referralCode: '', // Новое поле для реферального кода
       emailCode: '',
-      // smsCode: '',
       errors: {
         name: '',
         email: '',
         phone: '',
         password: '',
         emailCode: '',
-        // smsCode: ''
+        referralCode: ''
       },
       errorMessage: '',
       successMessage: '',
@@ -178,6 +178,7 @@ export default {
              !!this.errors.email || 
              !!this.errors.phone || 
              !!this.errors.password || 
+             !!this.errors.referralCode ||
              this.load === 1 ||
              !this.name ||
              !this.email ||
@@ -186,10 +187,8 @@ export default {
     },
     isVerifyFormInvalid() {
       return !!this.errors.emailCode || 
-            //  !!this.errors.smsCode || 
              this.load === 2 ||
              !this.emailCode
-            //  !this.smsCode
     }
   },
   methods: {
@@ -244,6 +243,19 @@ export default {
         this.errors.password = '';
       }
     },
+    validateReferralCode() {
+      // Реферальный код опционален, но если введен, проверяем его формат
+      if (this.referralCode && this.referralCode.length > 0) {
+        const codeRegex = /^[a-zA-Z0-9_-]{4,12}$/; // Пример формата кода
+        if (!codeRegex.test(this.referralCode)) {
+          this.errors.referralCode = 'Некорректный формат реферального кода';
+        } else {
+          this.errors.referralCode = '';
+        }
+      } else {
+        this.errors.referralCode = ''; // Пустой код допустим
+      }
+    },
     validateEmailCode() {
       if (!this.emailCode) {
         this.errors.emailCode = 'Код обязателен';
@@ -253,25 +265,16 @@ export default {
         this.errors.emailCode = '';
       }
     },
-    // validateSmsCode() {
-    //   if (!this.smsCode) {
-    //     this.errors.smsCode = 'Код обязателен';
-    //   } else if (!/^\d{6}$/.test(this.smsCode)) {
-    //     this.errors.smsCode = 'Код должен содержать 6 цифр';
-    //   } else {
-    //     this.errors.smsCode = '';
-    //   }
-    // },
     validateForm() {
       this.validateName();
       this.validateEmail();
       this.validatePhone();
       this.validatePassword();
+      this.validateReferralCode();
       return !this.isFormInvalid;
     },
     validateVerifyForm() {
       this.validateEmailCode();
-      // this.validateSmsCode();
       return !this.isVerifyFormInvalid;
     },
     async startRegistration() {
@@ -286,16 +289,17 @@ export default {
             name: this.name,
             email: this.email,
             phone: this.phone,
-            password: this.password
+            password: this.password,
+            referralCode: this.referralCode || null
           };
 
-          
           // Отправляем запрос на регистрацию и отправку кодов
           await authService.registerWithVerification(
             this.email, 
             this.password, 
             this.name, 
-            this.phone
+            this.phone,
+            this.referralCode || "нет" // Передаем реферальный код, если он есть
           );
           
           console.log("Запрос отправлен")
@@ -326,21 +330,28 @@ export default {
           // Отправляем коды для верификации
           const response = await authService.verifyRegistration(
             this.email,
-            this.emailCode,
-            // this.smsCode
+            this.emailCode
           );
           
-          // Получаем информацию о пользователе
-          const user = response.data;
+          // После успешной верификации нужно выполнить вход
+          await authService.login(this.email, this.password);
           
-          // Сохраняем базовую информацию
-          localStorage.setItem('user', JSON.stringify({
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            balance: user.balance
-          }));
-          
+          // Теперь получаем информацию о пользователе (запрос будет с токеном)
+          const userResponse = await authService.getCurrentUser();
+          const serverUser = userResponse.data;
+
+          localStorage.setItem(
+            'user',
+            JSON.stringify({
+              id: serverUser.id,
+              name: serverUser.name,
+              email: serverUser.email,
+              balance: serverUser.balance,
+              tg: serverUser.tg,
+              referralCode: serverUser.ref_code
+            })
+          );
+
           // Перенаправляем на главную
           this.$router.push('/main');
           
@@ -366,8 +377,7 @@ export default {
       this.load = 1;
       try {
         await authService.resendVerificationCodes(
-          this.registrationData.email,
-          // this.registrationData.phone
+          this.registrationData.email
         );
         this.startResendTimer();
       } catch (error) {
@@ -379,9 +389,7 @@ export default {
     goBackToRegistration() {
       this.step = 1;
       this.emailCode = '';
-      // this.smsCode = '';
       this.errors.emailCode = '';
-      // this.errors.smsCode = '';
       this.errorMessage = '';
     }
   }

@@ -25,12 +25,6 @@
         @click="openProjectDetails(project)"
       >
         <div class="project-image" :style="{ backgroundImage: 'url(' + project.image + ')' }">
-          <!-- <div class="project-progress"> -->
-            <!-- <div class="progress-label">Собрано: {{ project.fundedPercentage }}%</div> -->
-            <!-- <div class="progress-bar"> -->
-              <!-- <div class="progress-fill" :style="{ width: project.fundedPercentage + '%', background: getProgressColor(project.fundedPercentage) }"></div> -->
-            <!-- </div> -->
-          <!-- </div> -->
         </div>
         <div class="project-content">
           <div class="project-meta">
@@ -46,7 +40,7 @@
             </div>
             <div class="stat-divider"></div>
             <div class="stat-item">
-              <div class="stat-value">{{ project.created_at }}</div>
+              <div class="stat-value">{{ formatDateToDDMMYYYY(project.created_at) }}</div>
               <div class="stat-label">Старт</div>
             </div>
           </div>
@@ -78,13 +72,9 @@
                 <div class="stat-label">Минимальная сумма</div>
               </div>
               <div class="stat-card">
-                <div class="stat-value">{{ selectedProject.created_at }}</div>
+                <div class="stat-value">{{ formatDateToDDMMYYYY(selectedProject.created_at) }}</div>
                 <div class="stat-label">Дата старта</div>
               </div>
-              <!-- <div class="stat-card">
-                <div class="stat-value">{{ selectedProject.fundedPercentage }}%</div>
-                <div class="stat-label">Собрано средств</div>
-              </div> -->
             </div>
             <div class="project-description">
               <h3><i class="fas fa-info-circle"></i> О проекте</h3>
@@ -98,10 +88,6 @@
                   <h4><i class="fas fa-chart-line"></i> Ожидаемая доходность</h4>
                   <p>{{ selectedProject.returnRate }}% годовых ({{Math.round((selectedProject.returnRate / 12) * 100) / 100 }}% ежемесячно)</p>
                 </div>
-                <!-- <div class="detail-item">
-                  <h4><i class="fas fa-shield-alt"></i> Гарантии</h4>
-                  <p>{{ selectedProject.guarantees }}</p>
-                </div> -->
               </div>
             </div>
           </div>
@@ -138,9 +124,15 @@
               </div>
             </div>
             
+            <!-- Сообщение о статусе проекта -->
+            <div v-if="!isProjectStarted" class="project-status-warning">
+              <i class="fas fa-exclamation-triangle"></i>
+              <p>Проект еще не начался. Инвестирование будет доступно после {{ formatDateToDDMMYYYY(selectedProject.created_at) }}</p>
+            </div>
+            
             <button 
               class="invest-btn" 
-              :disabled="investmentAmount < selectedProject.minInvestment || investmentAmount > userBalance || isInvesting"
+              :disabled="!canInvest"
               @click="invest"
               v-if="user_id!=-1"
             >
@@ -171,113 +163,49 @@ export default {
       userBalance: -1,
       isInvesting: false,
       user_id: -1,
-      projectsList: [
-        // { 
-        //   id: 1, 
-        //   name: 'Эко-энергетика', 
-        //   description: 'Проект по установке солнечных панелей в жилых районах города. Цель - снизить потребление традиционной энергии на 30% в течение 3 лет. Проект уже реализован в 5 районах, охватывая более 10 000 домохозяйств.',
-        //   industry: 'Возобновляемая энергетика',
-        //   returnRate: 15.5,
-        //   duration: 12,
-        //   minInvestment: 500,
-        //   startDate: '15.07.2023',
-        //   riskLevel: 'Средний',
-        //   fundedPercentage: 75,
-        //   image: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        //   guarantees: 'Залог недвижимости компании, страхование проекта',
-        //   totalAmount: 1000000,
-        //   currentFunding: 750000
-        // },
-        // { 
-        //   id: 2, 
-        //   name: 'Технологический стартап', 
-        //   description: 'Разработка инновационной платформы для удаленной работы с использованием технологий AI. Проект находится на стадии тестирования, первые результаты уже показывают рост производительности на 40% у тестовых компаний.',
-        //   industry: 'IT и технологии',
-        //   returnRate: 22.0,
-        //   duration: 18,
-        //   minInvestment: 1000,
-        //   startDate: '20.07.2023',
-        //   riskLevel: 'Высокий',
-        //   fundedPercentage: 45,
-        //   image: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        //   guarantees: 'Патенты на технологии, предварительные контракты с клиентами',
-        //   totalAmount: 2000000,
-        //   currentFunding: 900000
-        // },
-        // { 
-        //   id: 3, 
-        //   name: 'Недвижимость', 
-        //   description: 'Строительство жилого комплекса бизнес-класса в центре города. Проект включает 150 квартир, коммерческие помещения и парковку на 200 машин. На текущий момент завершено 90% строительства.',
-        //   industry: 'Недвижимость',
-        //   returnRate: 12.5,
-        //   duration: 24,
-        //   minInvestment: 2000,
-        //   startDate: '01.06.2023',
-        //   riskLevel: 'Низкий',
-        //   fundedPercentage: 90,
-        //   image: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        //   guarantees: 'Юридически оформленная недвижимость в залоге, страхование строительства',
-        //   totalAmount: 5000000,
-        //   currentFunding: 4500000
-        // },
-        // { 
-        //   id: 4, 
-        //   name: 'Сельское хозяйство', 
-        //   description: 'Создание современного тепличного комплекса для выращивания овощей и зелени. Проект использует передовые технологии гидропоники и автоматизации, что позволяет увеличить урожайность в 3 раза по сравнению с традиционными методами.',
-        //   industry: 'Сельское хозяйство',
-        //   returnRate: 18.0,
-        //   duration: 36,
-        //   minInvestment: 750,
-        //   startDate: '01.09.2023',
-        //   riskLevel: 'Средний',
-        //   fundedPercentage: 30,
-        //   image: 'https://images.unsplash.com/photo-1519716867063-a7b1b6a044a9?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        //   guarantees: 'Залог сельскохозяйственной техники и урожая, государственные субсидии',
-        //   totalAmount: 1500000,
-        //   currentFunding: 450000
-        // },
-        // { 
-        //   id: 5, 
-        //   name: 'Медицинские технологии', 
-        //   description: 'Разработка и производство инновационных медицинских устройств для диагностики и лечения хронических заболеваний. Продукты прошли предварительные клинические испытания с положительными результатами.',
-        //   industry: 'Медицина',
-        //   returnRate: 19.5,
-        //   duration: 30,
-        //   minInvestment: 1500,
-        //   startDate: '15.08.2023',
-        //   riskLevel: 'Высокий',
-        //   fundedPercentage: 60,
-        //   image: 'https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        //   guarantees: 'Патенты на изобретения, контракты с медицинскими учреждениями',
-        //   totalAmount: 2500000,
-        //   currentFunding: 1500000
-        // }
-      ]
+      projectsList: []
     }
   },
-  // mounted:{
-  //   const [projectsList] = await adminService.getUsers(),
-  // },
   async created() {
     await this.loadData();
   },
   mounted() {
-  // Оборачиваем асинхронную логику в IIFE
-  (async () => {
-    try {
-      const response = await authService.getCurrentUser();
-      const servUserStr = response.data;
-      if (servUserStr) {
-        this.userBalance = servUserStr.balance;
-        this.user_id = servUserStr.id;
+    // Оборачиваем асинхронную логику в IIFE
+    (async () => {
+      try {
+        const response = await authService.getCurrentUser();
+        const servUserStr = response.data;
+        if (servUserStr) {
+          this.userBalance = servUserStr.balance;
+          this.user_id = servUserStr.id;
+        }
+        console.log(servUserStr, this.user_id);
+      } catch (error) {
+        console.error("Ошибка при загрузке данных пользователя:", error);
       }
-      console.log(servUserStr, this.user_id);
-    } catch (error) {
-      console.error("Ошибка при загрузке данных пользователя:", error);
-    }
-  })();
-},
+    })();
+  },
   computed: {
+    // Проверяем, начался ли проект
+    isProjectStarted() {
+      if (!this.selectedProject || !this.selectedProject.created_at) return true;
+      
+      const projectStartDate = this.parseDate(this.selectedProject.created_at);
+      const now = new Date();
+      
+      return now >= projectStartDate;
+    },
+    
+    // Проверяем, можно ли инвестировать
+    canInvest() {
+      return (
+        this.isProjectStarted && 
+        this.investmentAmount >= (this.selectedProject?.minInvestment || 0) && 
+        this.investmentAmount <= this.userBalance && 
+        !this.isInvesting &&
+        this.user_id !== -1
+      );
+    },
     
     filteredProjects() {
       let filtered = this.projectsList;
@@ -304,18 +232,56 @@ export default {
   methods: {
     async loadData(){
       const response = await user.getProjects();
-      for (let proj in response.data){
-        console.log(response.data[proj]);
-        this.projectsList.push(response.data[proj])
+      this.projectsList = response.data;
+    },
+    
+    // Форматирование даты в формате ДД-ММ-ГГГГ по московскому времени
+    formatDateToDDMMYYYY(dateString) {
+      if (!dateString) return '';
+      
+      // Создаем объект даты из строки
+      const date = this.parseDate(dateString);
+      if (!date) return '';
+      
+      // Получаем компоненты даты в московском часовом поясе
+      const options = { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit' };
+      const moscowDate = new Intl.DateTimeFormat('ru-RU', options).format(date);
+      
+      // Преобразуем из формата ДД.ММ.ГГГГ в ДД-ММ-ГГГГ
+      return moscowDate.replace(/\./g, '-');
+    },
+    
+    // Парсинг даты из разных форматов
+    parseDate(dateString) {
+      if (!dateString) return null;
+      
+      // Поддержка формата ДД-ММ-ГГГГ
+      if (dateString.includes('-')) {
+        const parts = dateString.split('-');
+        if (parts.length === 3) {
+          // Предполагаем формат ДД-ММ-ГГГГ
+          const [day, month, year] = parts;
+          return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+        }
       }
-      console.log(response.data);
-      console.log(this.projectsList);
+      
+      // Поддержка формата ДД.ММ.ГГГГ
+      if (dateString.includes('.')) {
+        const parts = dateString.split('.');
+        if (parts.length === 3) {
+          // Проверяем, является ли это действительно датой в формате ДД.ММ.ГГГГ
+          if (parts[0].length <= 2 && parts[1].length <= 2 && parts[2].length === 4) {
+            const [day, month, year] = parts;
+            return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+          }
+        }
+      }
+      
+      // Если это ISO строка или другой формат, используем конструктор Date
+      const date = new Date(dateString);
+      return isNaN(date.getTime()) ? null : date;
     },
-    getProgressColor(percentage) {
-      if (percentage >= 80) return 'linear-gradient(90deg, #48bb78, #38a169)';
-      if (percentage >= 50) return 'linear-gradient(90deg, #ecc94b, #dd6b20)';
-      return 'linear-gradient(90deg, #e53e3e, #c53030)';
-    },
+    
     openProjectDetails(project) {
       this.selectedProject = project;
       this.investmentAmount = project.minInvestment;
@@ -339,6 +305,12 @@ export default {
     async invest() {
       // Если уже идёт процесс — выходим
       if (this.isInvesting) return;
+
+      // Проверка, начался ли проект
+      if (!this.isProjectStarted) {
+        alert('Проект еще не начался. Инвестирование будет доступно после ' + this.formatDateToDDMMYYYY(this.selectedProject.created_at));
+        return;
+      }
 
       // Проверка суммы
       if (this.investmentAmount < this.selectedProject.minInvestment) {
@@ -869,6 +841,29 @@ export default {
   color: #48bb78;
   font-size: 1.1rem;
 }
+
+/* Предупреждение о статусе проекта */
+.project-status-warning {
+  background: rgba(229, 62, 62, 0.1);
+  border-left: 3px solid #e53e3e;
+  border-radius: 4px;
+  padding: 12px 15px;
+  margin-bottom: 25px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.project-status-warning i {
+  color: #e53e3e;
+  margin-top: 3px;
+}
+.project-status-warning p {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  margin: 0;
+}
+
 .investment-warning {
   background: rgba(229, 62, 62, 0.1);
   border-left: 3px solid #e53e3e;

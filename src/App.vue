@@ -2,7 +2,7 @@
   <div id="app">
     <LoadingSpinner v-if="store.isLoading"/>
     <!-- Navbar отображается только НЕ на странице регистрации -->
-    <Navbar v-if="$route.path !== '/registration' && $route.path !== '/login' && $route.path !== '/adminlogin' && $route.path !== '/admindashboard'" />
+    <Navbar v-if="$route.path !== '/registration' && $route.path !== '/login' && $route.path !== '/adminlogin' && $route.path !== '/admindashboard' && $route.path !== '/forgotPass'" />
     
     <div class="content">
       <router-view />

@@ -23,6 +23,9 @@
         <router-link to="/projects" @click="closeMobileMenu">
           Проекты
         </router-link>
+        <router-link to="/referal" @click="closeMobileMenu">
+          Реферальная система
+        </router-link>
         <router-link to="/profile" @click="closeMobileMenu">
           Личный кабинет
         </router-link>

@@ -4,6 +4,10 @@ const API_URL = 'https://api.aiwa-capital.com' + '/user/';
 
 class AuthService {
 
+  getRefferals(user_id){
+    return axios.get(API_URL + `referrals/${user_id}`, { withCredentials: true });
+  }
+
   getUserTransactions(user_id){
     return axios.get(API_URL + `${user_id}/transactions`, { withCredentials: true });
     }
@@ -18,6 +22,12 @@ class AuthService {
   
   login(email, password) {
     return axios.post(API_URL + 'login', { email, password }, { 
+      withCredentials: true 
+    });
+  }
+
+  updateUserTg(user_id, tg){
+    return axios.post(API_URL + 'updateUserTg', { user_id: user_id, tg: tg}, { 
       withCredentials: true 
     });
   }

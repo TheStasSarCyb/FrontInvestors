@@ -39,8 +39,15 @@
         </span>
       </button>
       
+      <div class="options">
+        <router-link to ="/forgotPass" class="forgot-password" @click.prevent="goToForgotPassword">Забыли пароль?</router-link>
+      </div>
+      
       <div v-if="successMessage" class="success-message">
         {{ successMessage }}
+      </div>
+      <div v-else-if="errorMessage" class="error-message">
+        {{ errorMessage }}
       </div>
     </form>
     <div class="login-link">
@@ -64,7 +71,8 @@ export default {
         email: '',
         password: ''
       },
-      successMessage: ''
+      successMessage: '',
+      errorMessage: ''
     }
   },
   computed: {
@@ -109,26 +117,40 @@ export default {
         this.load = 1
         try {
           await authService.login(this.email, this.password);
-          
           // Получаем информацию о пользователе
           const response = await authService.getCurrentUser();
-          const user = response.data;
+          const serverUser = response.data;
           
-          // Сохраняем базовую информацию
-          localStorage.setItem('user', JSON.stringify({
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            balance: user.balance
-          }));
+          localStorage.setItem(
+            'user',
+            JSON.stringify({
+              id: serverUser.id,
+              name: serverUser.name,
+              email: serverUser.email,
+              balance: serverUser.balance,
+              tg: serverUser.tg,
+              referralCode: serverUser.ref_code
+            })
+          )
           
           // Перенаправляем на главную
-          this.$router.push('/main');
+          const termsAccepted = localStorage.getItem('termsAccepted') === 'true';
+
+          if (termsAccepted){
+            this.$router.push('/news')
+          }
+          else{
+            this.$router.push('/main');
+          }
         } catch (error) {
+          console.log("ПОЙМАЛ")
           this.errorMessage = 'Неверный email или пароль. Попробуйте еще раз.';
         }
         this.load = 0
       }
+    },
+    goToForgotPassword() {
+      this.$router.push('/forgotPass');
     }
   }
 }
@@ -288,6 +310,27 @@ button:disabled {
 }
 
 .login-link a:hover {
+  color: #38a169;
+  text-decoration: underline;
+}
+
+.options {
+  display: flex;
+  /* justify-content: flex-end; */
+  justify-content: center;
+  margin: 10px 0;
+}
+
+.forgot-password {
+  justify-content: center;
+  color: #48bb78;
+  text-decoration: none;
+  font-size: 14px;
+  transition: color 0.2s;
+}
+
+.forgot-password:hover {
+  justify-content: center;
   color: #38a169;
   text-decoration: underline;
 }

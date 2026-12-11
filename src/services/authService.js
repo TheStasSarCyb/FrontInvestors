@@ -33,12 +33,13 @@ class AuthService {
     });
   }
 
-  registerWithVerification(email, password, name, phone) {
+  registerWithVerification(email, password, name, phone, referralCode) {
     return axios.post(API_URL + 'register-with-verification', {
       email,
       password,
       name,
-      phone
+      phone,
+      referralCode
     }, {
       withCredentials: true
     });
@@ -60,6 +61,20 @@ class AuthService {
     }, {
       withCredentials: true
     });
+  }
+
+  sendResetPasswordCode(email) {
+    return axios.post(API_URL + 'forgot-password', { email });
+  }
+
+  verifyResetCode(email, code) {
+    return axios.post(API_URL + 'verify-reset-code', { email, code }, {
+      withCredentials: true
+    });
+  }
+
+  resetPassword(email, newPassword) {
+    return axios.post(API_URL + 'resetPassword', { email, newPassword });
   }
 }
 

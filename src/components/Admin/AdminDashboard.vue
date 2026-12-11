@@ -235,7 +235,6 @@
         </div>
 
         <!-- Вкладка История транзакций -->
-        <!-- Вкладка История транзакций -->
         <div v-else-if="activeTab === 'transactions'" class="transactions-tab">
           <!-- Поле поиска по email -->
           <div class="search-filter">
@@ -266,6 +265,7 @@
                     tx.type === 'withdraw' ? 'Вывод' :
                     tx.type === 'buyProject' ? 'Инвестиция в проект' :
                     tx.type === 'fromProject' ? 'Проценты с проекта' :
+                    tx.type === 'referralBonus' ? 'Реферальный бонус' :
                     'Неизвестно'
                   }}
                 </h3>

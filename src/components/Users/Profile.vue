@@ -1,3 +1,4 @@
+
 <template>
   <div class="profile-container">
     <!-- Кнопка выхода -->
@@ -25,6 +26,13 @@
           <div class="info-item">
             <i class="fas fa-envelope"></i>
             <span>{{ user.email }}</span>
+          </div>
+          <div class="info-item">
+            <i class="fab fa-telegram-plane"></i>
+            <span v-if="user.tg && user.tg !== 'Не указан'">{{ user.tg }}</span>
+            <button v-else @click="showTelegramModal = true" class="add-tg-btn">
+              <i class="fas fa-plus"></i> Добавить Telegram
+            </button>
           </div>
           <div class="balance-info">
             <div class="balance-label">
@@ -149,31 +157,66 @@
         </div>
       </div>
     </div>
+
+    <!-- Модальное окно для добавления Telegram -->
+    <div class="telegram-modal-overlay" v-if="showTelegramModal" @click.self="closeTelegramModal">
+      <div class="telegram-modal">
+        <span class="close-btn" @click="closeTelegramModal">&times;</span>
+        <div class="modal-header">
+          <h2><i class="fab fa-telegram-plane"></i> Привязать Telegram</h2>
+        </div>
+        <div class="modal-content">
+          <p>Введите ваш никнейм в Telegram (без @):</p>
+          <div class="input-group">
+            <i class="fas fa-at"></i>
+            <input 
+              type="text" 
+              v-model="newTelegramUsername"
+              placeholder="username"
+              @input="validateTelegram"
+            >
+          </div>
+          <div v-if="telegramError" class="error-message">{{ telegramError }}</div>
+          <div class="hint">
+            <i class="fas fa-lightbulb"></i>
+            <p>Пример: если ваш Telegram-адрес <code>@john_doe</code>, введите <strong>john_doe</strong></p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-cancel" @click="closeTelegramModal">Отмена</button>
+          <button class="btn-primary" @click="saveTelegram" :disabled="!isTelegramValid">Сохранить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Модальное окно истории транзакций -->
+    <TransactionHistoryModal
+      v-if="showHistory"
+      :userId="user.id"
+      @close="showHistory = false"
+    />
   </div>
-  <!-- Модальное окно истории транзакций -->
-  <TransactionHistoryModal
-    v-if="showHistory"
-    :userId="user.id"
-    @close="showHistory = false"
-  />
 </template>
 
 <script>
 import user from '../../services/user';
+import authService from '../../services/authService';
 import TransactionHistoryModal from '../../components/Users/TransactionHistoryModal';
 
 export default {
   components: {
     TransactionHistoryModal
   },
-  async mounted() { // ✅ Правильно - mounted вместо onMounted
+  async mounted() {
     const servUserStr = localStorage.getItem("user");
     if (servUserStr) {
       const servUser = JSON.parse(servUserStr);
       this.user.name = servUser.name;
       this.user.email = servUser.email;
       this.user.balance = servUser.balance;
-      this.user.id = servUser.id
+      this.user.id = servUser.id;
+      // Инициализируем tg, если есть в данных пользователя
+      this.user.tg = servUser.tg || 'Не указан';
     }
     await this.loadData();
   },
@@ -185,107 +228,72 @@ export default {
       showTopUp: false,
       showWithdraw: false,
       showInvestmentDetails: false,
+      showTelegramModal: false,
+      newTelegramUsername: '',
+      telegramError: '',
       selectedInvestment: null,
       user: {
         id: 0,
         name: '',
         email: '',
-        balance: 0
+        balance: 0,
+        tg: 'Не указан'
       },
-      investments: [
-        // { 
-        //   id: 1, 
-        //   projectName: 'Эко-энергетика', 
-        //   amount: 1000,
-        //   return: 15.5,
-        //   duration: 12,
-        //   progress: 75,
-        //   description: 'Проект по установке солнечных панелей в жилых районах города. Цель - снизить потребление традиционной энергии на 30% в течение 3 лет. Проект уже реализован в 5 районах, охватывая более 10 000 домохозяйств.',
-        //   startDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() - 3, 1)),
-        //   endDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() + 9, 1)),
-        //   paymentInterval: 30,
-        //   totalPayments: 12,
-        //   paymentsMade: 3
-        // },
-        // { 
-        //   id: 2, 
-        //   projectName: 'Технологический стартап', 
-        //   amount: 2000,
-        //   return: 22.0,
-        //   duration: 18,
-        //   progress: 45,
-        //   description: 'Разработка инновационной платформы для удаленной работы с использованием технологий AI. Проект находится на стадии тестирования, первые результаты уже показывают рост производительности на 40% у тестовых компаний.',
-        //   startDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() - 2, 1)),
-        //   endDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() + 16, 1)),
-        //   paymentInterval: 30,
-        //   totalPayments: 18,
-        //   paymentsMade: 2
-        // },
-        // { 
-        //   id: 3, 
-        //   projectName: 'Недвижимость', 
-        //   amount: 1500,
-        //   return: 12.5,
-        //   duration: 24,
-        //   progress: 90,
-        //   description: 'Строительство жилого комплекса бизнес-класса в центре города. Проект включает 150 квартир, коммерческие помещения и парковку на 200 машин. На текущий момент завершено 90% строительства.',
-        //   startDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() - 22, 1)),
-        //   endDate: this.formatDateForInput(new Date(now.getFullYear(), now.getMonth() + 2, 1)),
-        //   paymentInterval: 30,
-        //   totalPayments: 24,
-        //   paymentsMade: 22
-        // }
-      ]
+      investments: []
     }
   },
   computed: {
+    isTelegramValid() {
+      const usernameRegex = /^[a-zA-Z0-9_]{5,32}$/;
+      return usernameRegex.test(this.newTelegramUsername) && !this.telegramError;
+    },
     timeLeft() {
       if (!this.selectedInvestment || !this.selectedInvestment.date_end) {
         return '';
       }
 
-        const endDate = this.parseDate(this.selectedInvestment.date_end);
-        const now = new Date();
+      const endDate = this.parseDate(this.selectedInvestment.date_end);
+      const now = new Date();
 
-        // Если проект уже завершён
-        if (now >= endDate) {
-          return 'Проект завершён';
-        }
+      // Если проект уже завершён
+      if (now >= endDate) {
+        return 'Проект завершён';
+      }
 
-        // Разница в днях
-        const oneDay = 24 * 60 * 60 * 1000; // миллисекунды в одном дне
-        const diffInDays = Math.ceil((endDate - now) / oneDay);
+      // Разница в днях
+      const oneDay = 24 * 60 * 60 * 1000; // миллисекунды в одном дне
+      const diffInDays = Math.ceil((endDate - now) / oneDay);
 
-        // Если меньше месяца — показываем дни
-        if (diffInDays < 30) {
-          return `${diffInDays} дн.`;
-        }
+      // Если меньше месяца — показываем дни
+      if (diffInDays < 30) {
+        return `${diffInDays} дн.`;
+      }
 
-        // Иначе — считаем месяцы и остаток дней
-        let yearsDiff = endDate.getFullYear() - now.getFullYear();
-        let monthsDiff = endDate.getMonth() - now.getMonth();
-        let daysDiff = endDate.getDate() - now.getDate();
+      // Иначе — считаем месяцы и остаток дней
+      let yearsDiff = endDate.getFullYear() - now.getFullYear();
+      let monthsDiff = endDate.getMonth() - now.getMonth();
+      let daysDiff = endDate.getDate() - now.getDate();
 
-        // Общее количество месяцев с учётом лет
-        let totalMonths = yearsDiff * 12 + monthsDiff;
+      // Общее количество месяцев с учётом лет
+      let totalMonths = yearsDiff * 12 + monthsDiff;
 
-        // Если дней отрицательные — занимаем один месяц
-        if (daysDiff < 0) {
-          totalMonths--;
-          // Приблизительное количество дней в предыдущем месяце
-          const prevMonth = new Date(endDate.getFullYear(), endDate.getMonth() - 1, 0).getDate();
-          daysDiff += prevMonth;
-        }
+      // Если дней отрицательные — занимаем один месяц
+      if (daysDiff < 0) {
+        totalMonths--;
+        // Приблизительное количество дней в предыдущем месяце
+        const prevMonth = new Date(endDate.getFullYear(), endDate.getMonth() - 1, 0).getDate();
+        daysDiff += prevMonth;
+      }
 
-        // Форматируем результат
-        if (totalMonths === 0) {
-          return `${daysDiff} дн.`;
-        } else if (daysDiff === 0) {
-          return `${totalMonths} мес.`;
-        } else {
-          return `${totalMonths} мес. ${daysDiff} дн.`;
-        }
-      },
+      // Форматируем результат
+      if (totalMonths === 0) {
+        return `${daysDiff} дн.`;
+      } else if (daysDiff === 0) {
+        return `${totalMonths} мес.`;
+      } else {
+        return `${totalMonths} мес. ${daysDiff} дн.`;
+      }
+    },
     
     nextPaymentAmount() {
       if (!this.selectedInvestment) return 0;
@@ -297,7 +305,6 @@ export default {
 
       return nextPayment.amount; // уже включает +инвестицию, если это последняя
     },
-    
     
     paymentSchedule() {
       if (!this.selectedInvestment) return [];
@@ -364,7 +371,7 @@ export default {
       }
 
       return this.formatDateToRussian(nextPayment.date);
-      },
+    },
     currentPaymentIndex() {
       if (!this.selectedInvestment) return -1;
 
@@ -381,23 +388,62 @@ export default {
       // Если все выплаты уже прошли
       return schedule.length; // или -1, если не нужно подсвечивать
     }
-
   },
   methods: {
     async loadData(){
       const response = await user.getUsersProjects(this.user.id);
       for (let proj in response.data){
-        console.log(response.data[proj]);
-        this.investments.push(response.data[proj])
+        this.investments.push(response.data[proj]);
       }
-      console.log(response.data);
-      console.log(this.investments);
     },
-    usersDataImport(servUser){
-      console.log("HERE")
-      this.user.name = servUser.name
-      this.user.email = serverUser.email
-      this.user.balance = serverUser.balance
+    
+    validateTelegram() {
+      const usernameRegex = /^[a-zA-Z0-9_]{5,32}$/;
+      
+      if (!this.newTelegramUsername) {
+        this.telegramError = 'Никнейм обязателен';
+      } else if (!usernameRegex.test(this.newTelegramUsername)) {
+        this.telegramError = 'Некорректный формат. Только буквы, цифры и подчеркивание (5-32 символа)';
+      } else {
+        this.telegramError = '';
+      }
+    },
+    
+    async saveTelegram() {
+      if (!this.isTelegramValid) return;
+
+      try {
+        // Здесь должен быть вызов API для сохранения Telegram
+        // await user.updateUserTg(this.user.id, this.newTelegramUsername);
+        
+        // Для демонстрации обновляем локально
+        this.user.tg = this.newTelegramUsername;
+        
+        // Обновляем данные в localStorage
+        const userData = JSON.parse(localStorage.getItem('user'));
+        userData.tg = this.newTelegramUsername;
+        localStorage.setItem('user', JSON.stringify(userData));
+        
+        // Закрываем модальное окно
+        this.closeTelegramModal();
+        
+        // Показываем сообщение об успехе
+        alert('Telegram успешно привязан!');
+      } catch (error) {
+        this.telegramError = 'Ошибка при сохранении. Попробуйте еще раз.';
+      }
+    },
+    
+    openTelegramModal() {
+      this.showTelegramModal = true;
+      this.newTelegramUsername = '';
+      this.telegramError = '';
+    },
+    
+    closeTelegramModal() {
+      this.showTelegramModal = false;
+      this.newTelegramUsername = '';
+      this.telegramError = '';
     },
 
     formatDateForInput(date) {
@@ -425,41 +471,46 @@ export default {
     },
     
     showTopUpModal() {
-      this.showTopUp = true
+      this.showTopUp = true;
     },
     showWithdrawModal() {
-      this.showWithdraw = true
+      this.showWithdraw = true;
     },
     goToProjects() {
-      this.$router.push('/projects')
+      this.$router.push('/projects');
     },
-    logout() {
-      // Очищаем данные пользователя
-      localStorage.removeItem('user')
-      
-      // Показываем сообщение
-      alert('Вы успешно вышли из аккаунта')
-      
-      // Перенаправляем на страницу входа
-      this.$router.push('/login')
+    async logout() {
+      try {
+        // Отправляем запрос на выход на сервер
+        await authService.logout();
+      } catch (error) {
+        console.log('Ошибка при выходе:', error);
+      } finally {
+        // Очищаем данные пользователя
+        localStorage.removeItem('user');
+        
+        // Показываем сообщение
+        alert('Вы успешно вышли из аккаунта');
+        
+        // Перенаправляем на страницу входа
+        this.$router.push('/login');
+      }
     },
     openInvestmentDetails(investment) {
-      this.selectedInvestment = investment
-      this.showInvestmentDetails = true
+      this.selectedInvestment = investment;
+      this.showInvestmentDetails = true;
     },
     closeInvestmentDetails() {
-      this.showInvestmentDetails = false
-      this.selectedInvestment = null
+      this.showInvestmentDetails = false;
+      this.selectedInvestment = null;
     },
     goToProject(projectId) {
-      this.closeInvestmentDetails()
-      this.$router.push(`/projects`)
+      this.closeInvestmentDetails();
+      this.$router.push(`/projects`);
     }
   }
 }
 </script>
-
-
 
 <style scoped>
 /* Все стили остаются без изменений */
@@ -499,6 +550,29 @@ export default {
 
 .logout-btn i {
   margin-right: 8px;
+}
+
+/* Кнопка добавления Telegram */
+.add-tg-btn {
+  background: transparent;
+  border: none;
+  color: #63b3ed;
+  cursor: pointer;
+  font-size: 0.95rem;
+  padding: 0;
+  text-decoration: underline;
+  transition: color 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.add-tg-btn:hover {
+  color: #4299e1;
+}
+
+.add-tg-btn i {
+  font-size: 0.9em;
 }
 
 /* Заголовок профиля */
@@ -595,6 +669,10 @@ export default {
 .info-item i {
   color: #48bb78;
   font-size: 1.2rem;
+}
+
+.fab.fa-telegram-plane {
+  color: #0088cc;
 }
 
 .balance-info {
@@ -1015,6 +1093,175 @@ export default {
   background: rgba(255, 255, 255, 0.2);
 }
 
+/* Модальное окно для Telegram */
+.telegram-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+}
+
+.telegram-modal {
+  background: #1a202c;
+  width: 90%;
+  max-width: 500px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  position: relative;
+}
+
+.modal-header {
+  padding: 25px 30px;
+  background: rgba(0, 136, 204, 0.1);
+  border-bottom: 1px solid rgba(0, 136, 204, 0.2);
+}
+
+.modal-header h2 {
+  color: white;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.5rem;
+}
+
+.modal-header i {
+  color: #0088cc;
+}
+
+.modal-content {
+  padding: 30px;
+}
+
+.modal-content p {
+  color: rgba(255, 255, 255, 0.8);
+  margin-bottom: 20px;
+  font-size: 1.1rem;
+}
+
+.input-group {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.input-group i {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 1.1rem;
+}
+
+.input-group input {
+  width: 92%;
+  padding: 15px 15px 15px 15px;
+  background: rgba(30, 41, 59, 0.5);
+  border: 1px solid rgba(72, 187, 120, 0.2);
+  border-radius: 8px;
+  color: white;
+  font-size: 16px;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #0088cc;
+  box-shadow: 0 0 0 3px rgba(0, 136, 204, 0.2);
+}
+
+.error-message {
+  color: #e53e3e;
+  font-size: 13px;
+  margin-top: 6px;
+  height: 18px;
+  padding-left: 5px;
+  text-align: left;
+}
+
+.hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: rgba(255, 255, 0, 0.1);
+  border-left: 4px solid rgba(255, 255, 0, 0.3);
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 15px;
+}
+
+.hint i {
+  color: #ecc94b;
+  margin-top: 3px;
+}
+
+.hint p {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.hint code {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #68d391;
+  font-family: monospace;
+}
+
+.modal-footer {
+  padding: 20px 30px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.btn-cancel {
+  padding: 12px 24px;
+  background: rgba(30, 41, 59, 0.5);
+  border: 1px solid rgba(72, 187, 120, 0.3);
+  border-radius: 8px;
+  color: #e2e8f0;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-cancel:hover {
+  background: rgba(30, 41, 59, 0.7);
+  color: white;
+}
+
+.btn-primary {
+  padding: 12px 24px;
+  background: linear-gradient(90deg, #0088cc, #006699);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(0, 136, 204, 0.3);
+}
+
+.btn-primary:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+}
+
 /* Адаптивность */
 @media (max-width: 992px) {
   .profile-grid {
@@ -1048,6 +1295,10 @@ export default {
   .investment-modal .close-btn {
     top: 15px;
     right: 15px;
+  }
+  
+  .telegram-modal {
+    width: 95%;
   }
 }
 

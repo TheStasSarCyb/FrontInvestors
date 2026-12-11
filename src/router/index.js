@@ -3,6 +3,15 @@ import authService from '@/services/authService'
 import { store, setLoading } from '../store/loading'
 
 const routes = [
+  // Сначала идут общие страницы
+  { 
+    path: '/', 
+    name: 'News', 
+    component: () => import('@/components/Users/News.vue'),
+    meta: { guestOnly: false } // Явно указываем, что доступна всем
+  },
+  
+  // Потом страницы аутентификации пользователей
   { 
     path: '/registration', 
     name: 'Registration', 
@@ -16,20 +25,30 @@ const routes = [
     meta: { guestOnly: true } 
   },
   { 
+    path: '/forgotPass', 
+    name: 'ForgotPass', 
+    component: () => import('@/components/Users/ForgotPassword.vue'), 
+    meta: { guestOnly: true } 
+  },
+  {
+    path: '/referal', 
+    name: 'Referal', 
+    component: () => import('@/components/Users/Referal.vue'),
+    meta: { guestOnly: false }
+  },
+  
+  // Затем защищенные страницы пользователей
+  { 
     path: '/main', 
     name: 'MainScreen', 
     component: () => import('@/components/Users/MainScreen.vue'), 
     meta: { requiresAuth: true } 
   },
   { 
-    path: '/', 
-    name: 'News', 
-    component: () => import('@/components/Users/News.vue'), 
-  },
-  { 
     path: '/projects', 
     name: 'Projects', 
     component: () => import('@/components/Users/Projects.vue'), 
+    meta: { guestOnly: false }
   },
   { 
     path: '/profile', 
@@ -41,12 +60,15 @@ const routes = [
     path: '/support', 
     name: 'Support', 
     component: () => import('@/components/Users/Support.vue'), 
+    meta: { guestOnly: false }
   },
+
+  // Наконец, админка
   {
     path: '/adminlogin',
     name: 'AdminLogin',
     component: () => import('@/components/Admin/AdminLogin.vue'),
-    meta: { adminGuestOnly: true }
+    meta: { adminGuestOnly: true, guestOnly: false } // Важно: отключаем проверку обычного гостя
   },
   {
     path: '/admindashboard',
@@ -54,9 +76,11 @@ const routes = [
     component: () => import('@/components/Admin/AdminDashboard.vue'),
     meta: { requiresAdmin: true }
   },
+  
   // Обязательно в конце
   { path: '/:pathMatch(.*)*', name: 'NotFound', redirect: '/' }
 ]
+
 
 const router = createRouter({
   history: createWebHistory(),
@@ -78,7 +102,7 @@ router.beforeEach(async (to, from, next) => {
   }
 
   if (guestOnly && user) {
-    return next('/main')
+    return next('/news')
   }
 
   if (requiresAuth && user) {
@@ -93,7 +117,9 @@ router.beforeEach(async (to, from, next) => {
           id: serverUser.id,
           name: serverUser.name,
           email: serverUser.email,
-          balance: serverUser.balance
+          balance: serverUser.balance,
+          tg: serverUser.tg,
+          referralCode: serverUser.ref_code
         })
       )
 
@@ -114,8 +140,20 @@ router.beforeEach(async (to, from, next) => {
     return next('/admindashboard')
   }
 
+  // ---------- 🔒 Проверка принятия пользовательского соглашения ----------
+  const termsAccepted = localStorage.getItem('termsAccepted') === 'true';
+  const isTermsPage = to.path === '/main';
+  const isAuthPage = ['/login', '/registration'].includes(to.path);
+
+  if (!termsAccepted && !isTermsPage && !isAuthPage) {
+    setLoading(false); // На всякий случай сбросим загрузку
+    return next({ path: '/main' });
+  }
+
+  // ---------- ✅ Все проверки пройдены — разрешаем переход
   setLoading(false)
   next()
 })
+
 
 export default router

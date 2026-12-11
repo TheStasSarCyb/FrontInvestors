@@ -26,6 +26,7 @@
                 tx.type === 'withdraw' ? 'Вывод' :
                 tx.type === 'buyProject' ? 'Инвестиция в проект' :
                 tx.type === 'fromProject' ? 'Проценты с проекта' :
+                tx.type === 'referralBonus' ? 'Реферальный бонус' :
                 'Неизвестно'
               }}
             </h3>
